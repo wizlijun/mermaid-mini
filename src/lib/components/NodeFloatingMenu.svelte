@@ -1,8 +1,5 @@
 <script lang="ts">
-  import AddChildIcon from '~icons/material-symbols/add-box-outline-rounded';
-  import DeleteIcon from '~icons/material-symbols/delete-outline-rounded';
-  import EditIcon from '~icons/material-symbols/edit-outline-rounded';
-  import ShapesIcon from '~icons/material-symbols/category-outline-rounded';
+  import { ADD_BOX_ICON, DELETE_ICON, EDIT_ICON, SHAPES_ICON } from './icons';
   import type { ViewportRect } from '$/util/canvasEdit';
 
   let {
@@ -33,7 +30,8 @@
     class="rounded-md p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700"
     title="Edit label"
     onclick={onEdit}>
-    <EditIcon />
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted compile-time SVG constant -->
+    <span class="inline-flex">{@html EDIT_ICON}</span>
   </button>
   <button
     bind:this={shapeBtn}
@@ -41,20 +39,23 @@
     class="rounded-md p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700"
     title="Change shape"
     onclick={() => shapeBtn && onShape(shapeBtn)}>
-    <ShapesIcon />
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted compile-time SVG constant -->
+    <span class="inline-flex">{@html SHAPES_ICON}</span>
   </button>
   <button
     type="button"
     class="rounded-md p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700"
     title="Add child node"
     onclick={onAddChild}>
-    <AddChildIcon />
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted compile-time SVG constant -->
+    <span class="inline-flex">{@html ADD_BOX_ICON}</span>
   </button>
   <button
     type="button"
     class="rounded-md p-1.5 text-red-600 hover:bg-red-100 dark:hover:bg-red-900"
     title="Delete (Del)"
     onclick={onDelete}>
-    <DeleteIcon />
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted compile-time SVG constant -->
+    <span class="inline-flex">{@html DELETE_ICON}</span>
   </button>
 </div>

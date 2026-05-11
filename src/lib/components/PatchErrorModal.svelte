@@ -1,6 +1,5 @@
 <script lang="ts">
-  import CloseIcon from '~icons/material-symbols/close';
-  import CopyIcon from '~icons/material-symbols/content-copy-outline-rounded';
+  import { CLOSE_ICON, COPY_ICON } from './icons';
 
   let {
     onClose,
@@ -38,7 +37,8 @@
         class="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
         onclick={onClose}
         title="Close">
-        <CloseIcon />
+        <!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted compile-time SVG constant -->
+        <span class="inline-flex">{@html CLOSE_ICON}</span>
       </button>
     </div>
     <p class="mb-3 text-sm text-gray-600 dark:text-gray-300">
@@ -52,7 +52,8 @@
         type="button"
         class="rounded bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700"
         onclick={handleCopy}>
-        <CopyIcon class="mr-1 inline" />
+        <!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted compile-time SVG constant -->
+        <span class="mr-1 inline-flex">{@html COPY_ICON}</span>
         {copied ? 'Copied!' : 'Copy source'}
       </button>
     </div>

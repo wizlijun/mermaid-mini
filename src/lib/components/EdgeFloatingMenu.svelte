@@ -1,7 +1,5 @@
 <script lang="ts">
-  import ArrowIcon from '~icons/material-symbols/east-rounded';
-  import DeleteIcon from '~icons/material-symbols/delete-outline-rounded';
-  import EditIcon from '~icons/material-symbols/edit-outline-rounded';
+  import { ARROW_RIGHT_ICON, DELETE_ICON, EDIT_ICON } from './icons';
 
   let {
     midpoint,
@@ -26,7 +24,8 @@
     class="rounded-md p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700"
     title="Edit label"
     onclick={onEdit}>
-    <EditIcon />
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted compile-time SVG constant -->
+    <span class="inline-flex">{@html EDIT_ICON}</span>
   </button>
   <button
     bind:this={arrowBtn}
@@ -34,13 +33,15 @@
     class="rounded-md p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700"
     title="Change arrow type"
     onclick={() => arrowBtn && onArrow(arrowBtn)}>
-    <ArrowIcon />
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted compile-time SVG constant -->
+    <span class="inline-flex">{@html ARROW_RIGHT_ICON}</span>
   </button>
   <button
     type="button"
     class="rounded-md p-1.5 text-red-600 hover:bg-red-100 dark:hover:bg-red-900"
     title="Delete (Del)"
     onclick={onDelete}>
-    <DeleteIcon />
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted compile-time SVG constant -->
+    <span class="inline-flex">{@html DELETE_ICON}</span>
   </button>
 </div>
