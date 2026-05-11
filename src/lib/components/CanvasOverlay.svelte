@@ -10,7 +10,7 @@
     type AnchorSide,
     type DiagramAdapter
   } from '$/util/canvasEdit';
-  import { SvelteMap } from 'svelte/reactivity';
+  import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import { onDestroy } from 'svelte';
 
   let {
@@ -28,37 +28,68 @@
   let anchorMap = new SvelteMap<string, AnchorPosition[]>();
   let editMode = $derived($canvasEditStore.editMode);
   let drag = $derived($canvasEditStore.drag);
-  let rafId: number | null = null;
+  let intervalId: number | null = null;
+  let mutationObs: MutationObserver | null = null;
 
   function recomputeAnchors() {
-    anchorMap.clear();
-    if (!svgRoot) return;
+    if (!svgRoot) {
+      if (anchorMap.size > 0) anchorMap.clear();
+      return;
+    }
+    const seenIds = new SvelteSet<string>();
+    // Update or add entries whose positions changed; leave unchanged entries
+    // alone so Svelte's keyed each block does not tear down/re-create them.
     for (const nodeEl of findNodeElements(svgRoot)) {
       const id = extractNodeIdFromSvgElement(nodeEl);
       if (!id) continue;
-      anchorMap.set(id, getNodeAnchors(nodeEl));
+      seenIds.add(id);
+      const anchors = getNodeAnchors(nodeEl);
+      const existing = anchorMap.get(id);
+      if (!existing || !sameAnchors(existing, anchors)) {
+        anchorMap.set(id, anchors);
+      }
+    }
+    for (const id of [...anchorMap.keys()]) {
+      if (!seenIds.has(id)) anchorMap.delete(id);
     }
   }
 
-  function tick() {
-    recomputeAnchors();
-    rafId = requestAnimationFrame(tick);
+  function sameAnchors(a: AnchorPosition[], b: AnchorPosition[]): boolean {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i].x !== b[i].x || a[i].y !== b[i].y) return false;
+    }
+    return true;
   }
 
   $effect(() => {
-    if (editMode && svgRoot) {
-      tick();
-      return () => {
-        if (rafId !== null) {
-          cancelAnimationFrame(rafId);
-          rafId = null;
-        }
-      };
-    }
+    if (!editMode || !svgRoot) return;
+    recomputeAnchors();
+    // Watch SVG transform changes (pan/zoom) via MutationObserver.
+    mutationObs = new MutationObserver(() => recomputeAnchors());
+    mutationObs.observe(svgRoot, {
+      attributeFilter: ['transform'],
+      attributes: true,
+      subtree: true
+    });
+    // Fallback periodic refresh (catches scroll, resize, font-loading reflow).
+    intervalId = window.setInterval(recomputeAnchors, 200);
+    const onResize = () => recomputeAnchors();
+    window.addEventListener('resize', onResize);
+    return () => {
+      mutationObs?.disconnect();
+      mutationObs = null;
+      if (intervalId !== null) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+      window.removeEventListener('resize', onResize);
+    };
   });
 
   onDestroy(() => {
-    if (rafId !== null) cancelAnimationFrame(rafId);
+    mutationObs?.disconnect();
+    if (intervalId !== null) clearInterval(intervalId);
   });
 
   function onAnchorPointerDown(event: PointerEvent, nodeId: string, side: AnchorSide) {

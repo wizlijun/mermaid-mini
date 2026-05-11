@@ -14,6 +14,12 @@ describe('extractNodeIdFromSvgElement', () => {
     expect(extractNodeIdFromSvgElement(el)).toBe('some-node');
   });
 
+  it('parses ID with viewId prefix "graph-1-flowchart-A-0" → "A" (actual mermaid 11 output)', () => {
+    const el = document.createElement('div');
+    el.id = 'graph-1-flowchart-A-0';
+    expect(extractNodeIdFromSvgElement(el)).toBe('A');
+  });
+
   it('returns null when no match', () => {
     const el = document.createElement('div');
     el.id = 'not-a-node-id';

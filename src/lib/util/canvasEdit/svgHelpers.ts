@@ -1,12 +1,13 @@
 /**
  * Mermaid 11.x flowchart-v2 emits node group elements with ids like
- *   "flowchart-{nodeId}-{index}"
- * Strip the leading "flowchart-" prefix and trailing "-{number}" suffix to recover the user id.
+ *   "{viewId}-flowchart-{nodeId}-{index}"
+ * where {viewId} is e.g. "graph-1" (from uniqueID('graph-')) and may be absent
+ * in some configurations. Extract the user-level {nodeId}.
  */
 export function extractNodeIdFromSvgElement(el: Element): string | null {
   const id = el.id;
   if (!id) return null;
-  const m = id.match(/^flowchart-(.+)-\d+$/);
+  const m = id.match(/flowchart-(.+)-\d+$/);
   return m ? m[1] : null;
 }
 
