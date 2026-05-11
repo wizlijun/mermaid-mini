@@ -24,6 +24,11 @@ export function handleDragRelease(args: HandleDragReleaseArgs): void {
   try {
     if (dropTargetNodeId === fromNodeId) return;
 
+    // Tree diagrams forbid arbitrary connections — only drag-to-empty (add child) is allowed.
+    if (dropTargetNodeId !== null && adapter.canConnectArbitrary?.() === false) {
+      return;
+    }
+
     let op: CanvasOp;
     if (dropTargetNodeId !== null) {
       const index = adapter.extractIndex(source);

@@ -5,8 +5,13 @@ import { c4Adapter } from './c4';
 import { classAdapter } from './class';
 import { erAdapter } from './er';
 import { flowchartAdapter } from './flowchart';
+import { ishikawaAdapter } from './ishikawa';
+import { mindmapAdapter } from './mindmap';
 import { requirementAdapter } from './requirement';
 import { stateAdapter } from './state';
+import { timelineAdapter } from './timeline';
+import { treemapAdapter } from './treemap';
+import { treeViewAdapter } from './treeView';
 
 const ADAPTERS = new Map<string, DiagramAdapter>([
   [architectureAdapter.diagramType, architectureAdapter],
@@ -15,8 +20,13 @@ const ADAPTERS = new Map<string, DiagramAdapter>([
   [classAdapter.diagramType, classAdapter],
   [erAdapter.diagramType, erAdapter],
   [flowchartAdapter.diagramType, flowchartAdapter],
+  [ishikawaAdapter.diagramType, ishikawaAdapter],
+  [mindmapAdapter.diagramType, mindmapAdapter],
   [requirementAdapter.diagramType, requirementAdapter],
-  [stateAdapter.diagramType, stateAdapter]
+  [stateAdapter.diagramType, stateAdapter],
+  [timelineAdapter.diagramType, timelineAdapter],
+  [treeViewAdapter.diagramType, treeViewAdapter],
+  [treemapAdapter.diagramType, treemapAdapter]
 ]);
 
 export function getAdapterFor(diagramType: string): DiagramAdapter | undefined {
