@@ -52,8 +52,10 @@
   let anchorMap = new SvelteMap<string, AnchorPosition[]>();
   let editMode = $derived($canvasEditStore.editMode);
   let drag = $derived($canvasEditStore.drag);
-  let intervalId: number | null = null;
   let mutationObs: MutationObserver | null = null;
+  let touchHoldTimer: number | null = null;
+  let touchStartNodeId: string | null = null;
+  let touchStartPoint: { x: number; y: number } | null = null;
   let contextMenu: { items: ContextMenuItem[]; x: number; y: number } | null = $state(null);
   let edgeMidpoint: { x: number; y: number } | null = $state(null);
   let selectionRect: ViewportRect | null = $state(null);
@@ -179,6 +181,61 @@
     canvasEditStore.clearSelection();
   }
 
+  function onTouchStart(event: TouchEvent | Event) {
+    if (!editMode || !svgRoot) return;
+    const te = event as TouchEvent;
+    if (te.touches.length !== 1) return;
+    const t = te.touches[0];
+    const nodeId = findNodeIdAtPoint(svgRoot, t.clientX, t.clientY);
+    if (!nodeId) return;
+    touchStartPoint = { x: t.clientX, y: t.clientY };
+    touchStartNodeId = nodeId;
+    if (touchHoldTimer !== null) clearTimeout(touchHoldTimer);
+    touchHoldTimer = window.setTimeout(() => {
+      if (!touchStartNodeId || !touchStartPoint) return;
+      const anchors = anchorMap.get(touchStartNodeId);
+      let side: AnchorSide = 'right';
+      if (anchors) {
+        let minDist = Infinity;
+        for (const a of anchors) {
+          const d = Math.hypot(a.x - touchStartPoint.x, a.y - touchStartPoint.y);
+          if (d < minDist) {
+            minDist = d;
+            side = a.side;
+          }
+        }
+      }
+      canvasEditStore.startDrag({
+        cursorX: touchStartPoint.x,
+        cursorY: touchStartPoint.y,
+        fromAnchorSide: side,
+        fromNodeId: touchStartNodeId
+      });
+      touchHoldTimer = null;
+    }, 500);
+  }
+
+  function onTouchMove(event: TouchEvent | Event) {
+    const te = event as TouchEvent;
+    if (te.touches.length !== 1 || !touchStartPoint) return;
+    const t = te.touches[0];
+    const dx = t.clientX - touchStartPoint.x;
+    const dy = t.clientY - touchStartPoint.y;
+    if (Math.hypot(dx, dy) > 10 && touchHoldTimer !== null) {
+      clearTimeout(touchHoldTimer);
+      touchHoldTimer = null;
+    }
+  }
+
+  function onTouchEnd() {
+    if (touchHoldTimer !== null) {
+      clearTimeout(touchHoldTimer);
+      touchHoldTimer = null;
+    }
+    touchStartPoint = null;
+    touchStartNodeId = null;
+  }
+
   $effect(() => {
     if (!editMode || !svgRoot) return;
     recomputeAnchors();
@@ -192,7 +249,7 @@
       attributes: true,
       subtree: true
     });
-    intervalId = window.setInterval(() => {
+    const intervalId = window.setInterval(() => {
       recomputeAnchors();
       recomputeSelectionRect();
     }, 200);
@@ -204,17 +261,22 @@
     svgRoot.addEventListener('click', onCanvasClick);
     svgRoot.addEventListener('contextmenu', onCanvasContextMenu);
     svgRoot.addEventListener('dblclick', onCanvasDblClick);
+    svgRoot.addEventListener('touchstart', onTouchStart, { passive: true });
+    svgRoot.addEventListener('touchmove', onTouchMove, { passive: true });
+    svgRoot.addEventListener('touchend', onTouchEnd, { passive: true });
+    svgRoot.addEventListener('touchcancel', onTouchEnd, { passive: true });
     return () => {
       mutationObs?.disconnect();
       mutationObs = null;
-      if (intervalId !== null) {
-        clearInterval(intervalId);
-        intervalId = null;
-      }
+      clearInterval(intervalId);
       window.removeEventListener('resize', onResize);
       svgRoot?.removeEventListener('click', onCanvasClick);
       svgRoot?.removeEventListener('contextmenu', onCanvasContextMenu);
       svgRoot?.removeEventListener('dblclick', onCanvasDblClick);
+      svgRoot?.removeEventListener('touchstart', onTouchStart);
+      svgRoot?.removeEventListener('touchmove', onTouchMove);
+      svgRoot?.removeEventListener('touchend', onTouchEnd);
+      svgRoot?.removeEventListener('touchcancel', onTouchEnd);
     };
   });
 
@@ -228,7 +290,6 @@
 
   onDestroy(() => {
     mutationObs?.disconnect();
-    if (intervalId !== null) clearInterval(intervalId);
   });
 
   function onAnchorPointerDown(event: PointerEvent, nodeId: string, side: AnchorSide) {
