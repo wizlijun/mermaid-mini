@@ -21,6 +21,7 @@
   import View from '$/components/View.svelte';
   import type { EditorMode, Tab } from '$/types';
   import { shouldShowEditorChooser } from '$/util/migration/domainMigration';
+  import { canvasEditStore, getAdapterFor } from '$/util/canvasEdit';
   import { PanZoomState } from '$/util/panZoom';
   import { stateStore, updateCodeStore, urlsStore } from '$/util/state';
   import { logEvent, logMermaidChartClick } from '$/util/stats';
@@ -54,6 +55,13 @@
   let isMobile = $derived(width < 640);
   let isViewMode = $state(true);
   let showEditorChooser = $state(false);
+  let canEdit = $derived(
+    !$stateStore.rough && getAdapterFor($stateStore.diagramType ?? '') !== undefined
+  );
+
+  $effect(() => {
+    if (!canEdit) canvasEditStore.setEditMode(false);
+  });
 
   onMount(async () => {
     showEditorChooser = shouldShowEditorChooser();
@@ -138,7 +146,7 @@
         <Resizable.Pane minSize={15} class="relative flex h-full flex-1 flex-col overflow-hidden">
           <View {panZoomState} shouldShowGrid={$stateStore.grid} />
           <div class="absolute top-0 left-5 hidden md:block"><EnhancedEditsButton /></div>
-          <div class="absolute top-0 right-0"><PanZoomToolbar {panZoomState} /></div>
+          <div class="absolute top-0 right-0"><PanZoomToolbar {panZoomState} {canEdit} /></div>
           <div class="absolute right-0 bottom-0"><VersionSecurityToolbar /></div>
           <div class="absolute bottom-0 left-0 sm:left-5"><SyncRoughToolbar /></div>
         </Resizable.Pane>
