@@ -7,7 +7,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
-import { noopDom } from '../domAdapters';
+import { flowchartLikeDom } from '../domAdapters';
 
 // ---------------------------------------------------------------------------
 // Internal parse structures
@@ -402,7 +402,7 @@ export const ganttAdapter: DiagramAdapter = {
   category: 'tree',
 
   diagramType: 'gantt',
-  dom: noopDom,
+  dom: flowchartLikeDom,
 
   extractIndex,
 

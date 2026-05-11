@@ -7,7 +7,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
-import { noopDom } from '../domAdapters';
+import { flowchartLikeDom } from '../domAdapters';
 
 function isHeaderLine(line: string): boolean {
   return /^\s*treemap(?:-beta)?\b/.test(line);
@@ -173,7 +173,7 @@ export const treemapAdapter: DiagramAdapter = {
 
   category: 'tree',
   diagramType: 'treemap',
-  dom: noopDom,
+  dom: flowchartLikeDom,
 
   extractIndex(source: string): NodeEdgeIndex {
     const lines = source.split('\n');

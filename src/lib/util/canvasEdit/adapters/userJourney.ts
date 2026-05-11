@@ -7,7 +7,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
-import { noopDom } from '../domAdapters';
+import { flowchartLikeDom } from '../domAdapters';
 
 // ---------------------------------------------------------------------------
 // Internal parse structures
@@ -394,7 +394,7 @@ export const userJourneyAdapter: DiagramAdapter = {
   category: 'tree',
 
   diagramType: 'journey',
-  dom: noopDom,
+  dom: flowchartLikeDom,
 
   extractIndex,
 

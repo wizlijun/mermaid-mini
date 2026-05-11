@@ -7,7 +7,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
-import { noopDom } from '../domAdapters';
+import { flowchartLikeDom } from '../domAdapters';
 
 // Header regex: matches `treeView-beta` at start of diagram source.
 // mermaid 11 uses the keyword `treeView-beta` for the grammar; the detected
@@ -158,7 +158,7 @@ export const treeViewAdapter: DiagramAdapter = {
 
   category: 'tree',
   diagramType: 'treeView',
-  dom: noopDom,
+  dom: flowchartLikeDom,
 
   extractIndex(source: string): NodeEdgeIndex {
     const lines = source.split('\n');
