@@ -5,15 +5,16 @@
     initialLabel,
     nodeRect,
     onCancel,
-    onSubmit
+    onSubmit,
+    value = $bindable(initialLabel)
   }: {
     initialLabel: string;
     nodeRect: ViewportRect;
     onCancel: () => void;
     onSubmit: (value: string) => void;
+    value?: string;
   } = $props();
 
-  let value = $state(initialLabel);
   let isMultiline = $derived(initialLabel.includes('<br>') || initialLabel.includes('\n'));
   let inputEl: HTMLInputElement | HTMLTextAreaElement | undefined = $state();
 

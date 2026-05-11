@@ -323,9 +323,10 @@
   let isEditingLabel = $state(false);
   let editingLabelInitial = $state('');
   let editingLabelNodeId: string | null = $state(null);
+  let currentLabelValue = $state('');
   let isEditingEdgeLabel = $state(false);
-  let editingEdgeLabelInitial = $state('');
   let editingEdgeId: string | null = $state(null);
+  let currentEdgeLabelValue = $state('');
   let shapePickerAnchor: HTMLElement | null = $state(null);
   let arrowPickerAnchor: HTMLElement | null = $state(null);
 
@@ -337,6 +338,7 @@
     const node = index.nodes.get(sel.id);
     if (!node) return;
     editingLabelInitial = node.label;
+    currentLabelValue = node.label;
     editingLabelNodeId = sel.id;
     isEditingLabel = true;
   }
@@ -365,23 +367,16 @@
     editingLabelNodeId = null;
   }
 
-  // Auto-exit inline label edit when the user switches to a different selection
-  // (clicking another node, an edge, or empty space). Without this, the editor
-  // stays open showing the previously edited node's label while the selection
-  // rectangle moves to the new target.
+  // When the user switches selection mid-edit, commit (not discard) the in-progress
+  // edit to the original target. Calling commit* uses the captured target id, so
+  // the patch correctly goes to the previous node/edge even after selection moved.
   $effect(() => {
     const sel = $canvasEditStore.selection;
-    if (isEditingLabel) {
-      if (!sel || sel.kind !== 'node' || sel.id !== editingLabelNodeId) {
-        isEditingLabel = false;
-        editingLabelNodeId = null;
-      }
+    if (isEditingLabel && (!sel || sel.kind !== 'node' || sel.id !== editingLabelNodeId)) {
+      commitLabel(currentLabelValue);
     }
-    if (isEditingEdgeLabel) {
-      if (!sel || sel.kind !== 'edge' || sel.id !== editingEdgeId) {
-        isEditingEdgeLabel = false;
-        editingEdgeId = null;
-      }
+    if (isEditingEdgeLabel && (!sel || sel.kind !== 'edge' || sel.id !== editingEdgeId)) {
+      commitEdgeLabel(currentEdgeLabelValue);
     }
   });
 
@@ -444,7 +439,7 @@
     const index = adapter.extractIndex(source);
     const edge = index.edges.find((e) => e.edgeId === sel.id);
     if (!edge) return;
-    editingEdgeLabelInitial = edge.label ?? '';
+    currentEdgeLabelValue = edge.label ?? '';
     editingEdgeId = sel.id;
     isEditingEdgeLabel = true;
   }
@@ -559,7 +554,8 @@
         initialLabel={editingLabelInitial}
         nodeRect={selectionRect}
         onCancel={cancelLabelEdit}
-        onSubmit={commitLabel} />
+        onSubmit={commitLabel}
+        bind:value={currentLabelValue} />
     {/if}
 
     {#if shapePickerAnchor && adapter}
@@ -585,15 +581,16 @@
         <input
           type="text"
           class="w-32 rounded border-2 border-blue-500 bg-white px-2 py-1 text-center text-sm dark:bg-gray-900"
-          value={editingEdgeLabelInitial}
-          onblur={(e) => commitEdgeLabel(e.currentTarget.value)}
+          bind:value={currentEdgeLabelValue}
+          onblur={() => commitEdgeLabel(currentEdgeLabelValue)}
           onkeydown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
-              commitEdgeLabel(e.currentTarget.value);
+              commitEdgeLabel(currentEdgeLabelValue);
             } else if (e.key === 'Escape') {
               e.preventDefault();
               isEditingEdgeLabel = false;
+              editingEdgeId = null;
             }
           }}
           use:autofocus />
