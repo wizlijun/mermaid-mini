@@ -28,10 +28,21 @@ export function findEdgeIdAtPoint(
   clientX: number,
   clientY: number
 ): string | null {
+  // Mermaid 11 renders flowchart edges as bare <path class="flowchart-link">
+  // with id "graph-N-L_A_B_idx", NOT wrapped in <g class="edgePath">. Check
+  // the path element directly; fall back to g.edgePath ancestor for other
+  // diagram types that may still wrap.
   const elementsAtPoint = document.elementsFromPoint(clientX, clientY);
   for (const el of elementsAtPoint) {
+    if (el instanceof SVGPathElement && el.classList.contains('flowchart-link')) {
+      const directId = extractEdgeIdFromSvgElement(el);
+      if (directId) return directId;
+    }
     const edgeGroup = el.closest?.('g.edgePath');
-    if (edgeGroup) return extractEdgeIdFromSvgElement(edgeGroup);
+    if (edgeGroup) {
+      const id = extractEdgeIdFromSvgElement(edgeGroup);
+      if (id) return id;
+    }
   }
   return null;
 }
