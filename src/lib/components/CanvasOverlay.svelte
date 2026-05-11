@@ -322,8 +322,10 @@
 
   let isEditingLabel = $state(false);
   let editingLabelInitial = $state('');
+  let editingLabelNodeId: string | null = $state(null);
   let isEditingEdgeLabel = $state(false);
   let editingEdgeLabelInitial = $state('');
+  let editingEdgeId: string | null = $state(null);
   let shapePickerAnchor: HTMLElement | null = $state(null);
   let arrowPickerAnchor: HTMLElement | null = $state(null);
 
@@ -335,24 +337,20 @@
     const node = index.nodes.get(sel.id);
     if (!node) return;
     editingLabelInitial = node.label;
+    editingLabelNodeId = sel.id;
     isEditingLabel = true;
   }
 
   function commitLabel(newLabel: string) {
-    if (!adapter) {
-      isEditingLabel = false;
-      return;
-    }
-    const sel = $canvasEditStore.selection;
-    if (!sel || sel.kind !== 'node') {
-      isEditingLabel = false;
-      return;
-    }
+    const targetId = editingLabelNodeId;
+    isEditingLabel = false;
+    editingLabelNodeId = null;
+    if (!adapter || !targetId) return;
     if (newLabel !== editingLabelInitial && newLabel.trim().length > 0) {
       try {
         const patches = adapter.buildPatch(source, {
           newLabel,
-          nodeId: sel.id,
+          nodeId: targetId,
           type: 'renameLabel'
         });
         onUpdateCode(applyPatches(source, patches));
@@ -360,12 +358,32 @@
         console.error('[canvasEdit] renameLabel failed:', err);
       }
     }
-    isEditingLabel = false;
   }
 
   function cancelLabelEdit() {
     isEditingLabel = false;
+    editingLabelNodeId = null;
   }
+
+  // Auto-exit inline label edit when the user switches to a different selection
+  // (clicking another node, an edge, or empty space). Without this, the editor
+  // stays open showing the previously edited node's label while the selection
+  // rectangle moves to the new target.
+  $effect(() => {
+    const sel = $canvasEditStore.selection;
+    if (isEditingLabel) {
+      if (!sel || sel.kind !== 'node' || sel.id !== editingLabelNodeId) {
+        isEditingLabel = false;
+        editingLabelNodeId = null;
+      }
+    }
+    if (isEditingEdgeLabel) {
+      if (!sel || sel.kind !== 'edge' || sel.id !== editingEdgeId) {
+        isEditingEdgeLabel = false;
+        editingEdgeId = null;
+      }
+    }
+  });
 
   function handleShapePicker(anchorEl: HTMLElement) {
     shapePickerAnchor = anchorEl;
@@ -427,23 +445,19 @@
     const edge = index.edges.find((e) => e.edgeId === sel.id);
     if (!edge) return;
     editingEdgeLabelInitial = edge.label ?? '';
+    editingEdgeId = sel.id;
     isEditingEdgeLabel = true;
   }
 
   function commitEdgeLabel(newLabel: string) {
-    if (!adapter) {
-      isEditingEdgeLabel = false;
-      return;
-    }
-    const sel = $canvasEditStore.selection;
-    if (!sel || sel.kind !== 'edge') {
-      isEditingEdgeLabel = false;
-      return;
-    }
+    const targetEdgeId = editingEdgeId;
+    isEditingEdgeLabel = false;
+    editingEdgeId = null;
+    if (!adapter || !targetEdgeId) return;
     if (newLabel.trim().length > 0) {
       try {
         const patches = adapter.buildPatch(source, {
-          edgeId: sel.id,
+          edgeId: targetEdgeId,
           label: newLabel,
           type: 'addEdgeLabel'
         });
@@ -452,7 +466,6 @@
         console.error('[canvasEdit] addEdgeLabel failed:', err);
       }
     }
-    isEditingEdgeLabel = false;
   }
 
   function handleArrowPicker(anchorEl: HTMLElement) {
