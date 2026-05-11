@@ -20,6 +20,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
+import { flowchartLikeDom } from '../domAdapters';
 
 // ---------------------------------------------------------------------------
 // Shape delimiter tables
@@ -273,6 +274,7 @@ export const mindmapAdapter: DiagramAdapter = {
   category: 'tree',
 
   diagramType: 'mindmap',
+  dom: flowchartLikeDom,
 
   extractIndex(source: string): NodeEdgeIndex {
     const lines = source.split('\n');

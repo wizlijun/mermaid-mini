@@ -20,6 +20,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
+import { noopDom } from '../domAdapters';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -205,6 +206,7 @@ export const vennAdapter: DiagramAdapter = {
   category: 'tree',
 
   diagramType: 'venn',
+  dom: noopDom,
 
   extractIndex,
 

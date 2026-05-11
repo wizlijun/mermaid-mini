@@ -20,6 +20,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
+import { noopDom } from '../domAdapters';
 
 // ---------------------------------------------------------------------------
 // Internal structures
@@ -229,6 +230,7 @@ export const pieAdapter: DiagramAdapter = {
   category: 'tree',
 
   diagramType: 'pie',
+  dom: noopDom,
 
   extractIndex,
 

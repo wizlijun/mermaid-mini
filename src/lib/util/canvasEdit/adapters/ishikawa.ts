@@ -7,6 +7,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
+import { flowchartLikeDom } from '../domAdapters';
 
 function isHeaderLine(line: string): boolean {
   return /^\s*ishikawa\b/.test(line);
@@ -164,6 +165,7 @@ export const ishikawaAdapter: DiagramAdapter = {
 
   category: 'tree',
   diagramType: 'ishikawa',
+  dom: flowchartLikeDom,
 
   extractIndex(source: string): NodeEdgeIndex {
     const lines = source.split('\n');

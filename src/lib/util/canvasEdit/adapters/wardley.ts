@@ -22,6 +22,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
+import { wardleyDom } from '../domAdapters';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -307,6 +308,7 @@ export const wardleyAdapter: DiagramAdapter = {
   category: 'graph',
 
   diagramType: 'wardley',
+  dom: wardleyDom,
 
   extractIndex,
 

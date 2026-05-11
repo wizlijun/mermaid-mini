@@ -7,6 +7,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
+import { flowchartLikeDom } from '../domAdapters';
 
 const ID_PATTERN = /[A-Za-z_][\w-]*/;
 
@@ -248,6 +249,7 @@ export const stateAdapter: DiagramAdapter = {
 
   category: 'graph',
   diagramType: 'stateDiagram',
+  dom: flowchartLikeDom,
 
   extractIndex(source: string): NodeEdgeIndex {
     const lines = source.split('\n');

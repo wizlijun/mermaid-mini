@@ -7,6 +7,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
+import { flowchartLikeDom } from '../domAdapters';
 
 function isCommentLine(line: string): boolean {
   return /^\s*%%/.test(line);
@@ -300,6 +301,7 @@ export const erAdapter: DiagramAdapter = {
 
   category: 'graph',
   diagramType: 'erDiagram',
+  dom: flowchartLikeDom,
 
   extractIndex(source: string): NodeEdgeIndex {
     const lines = source.split('\n');

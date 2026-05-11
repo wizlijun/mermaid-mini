@@ -20,6 +20,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
+import { noopDom } from '../domAdapters';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -197,6 +198,7 @@ export const packetAdapter: DiagramAdapter = {
   category: 'tree',
 
   diagramType: 'packet',
+  dom: noopDom,
 
   extractIndex,
 
