@@ -240,5 +240,37 @@ export const pieAdapter: DiagramAdapter = {
 
   getNodeShapes() {
     return [{ displayName: 'Slice', key: 'slice' }];
+  },
+
+  /**
+   * Pie renders each slice as a <path> plus a <text class="slice"> showing
+   * the COMPUTED percentage ("79%", "17%", etc), and the labels as separate
+   * <text> nodes inside <g class="legend">. When the user double-clicks a
+   * `.slice` text, route the edit to the source row's VALUE (the absolute
+   * number), not the percentage display.
+   */
+  interpretClickedText(el, visibleText, source) {
+    if (el.tagName === 'text' && el.classList.contains('slice')) {
+      // Find slice index among siblings
+      const slices = el.parentElement?.querySelectorAll('text.slice');
+      if (!slices) return null;
+      const idx = [...slices].indexOf(el as Element);
+      if (idx < 0) return null;
+      // Find the nth `"label" : value` row in source
+      const rows = source.match(/^\s*"[^"]+"\s*:\s*[\d.]+/gm);
+      if (!rows || idx >= rows.length) return null;
+      const row = rows[idx];
+      const valueMatch = row.match(/:\s*([\d.]+)/);
+      if (!valueMatch) return null;
+      return { defaultNewText: valueMatch[1], oldText: valueMatch[1] };
+    }
+    // Click on a legend label like "Dogs" — find that label in source quotes
+    if (el.tagName === 'text' && el.closest('.legend')) {
+      const labelInSource = source.match(new RegExp(`"${visibleText}"`));
+      if (labelInSource) {
+        return { defaultNewText: visibleText, oldText: visibleText };
+      }
+    }
+    return null;
   }
 };

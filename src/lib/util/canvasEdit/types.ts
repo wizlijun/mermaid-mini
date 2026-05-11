@@ -101,4 +101,20 @@ export interface DiagramAdapter {
 
   /** Optional DOM hit-testing contract. Defaults to flowchart-like DOM when omitted. */
   dom?: DomAdapter;
+
+  /**
+   * Optional intelligent click interpreter for diagrams whose rendered text is
+   * a COMPUTED display value (e.g. pie's "82%" → calculated from source's `: 386`).
+   * Given the clicked SVG element, the visible text, and the current source,
+   * return the actual substring in `source` to edit, plus its default new
+   * value. Return null to fall back to plain visible-text replacement.
+   */
+  interpretClickedText?(
+    el: Element,
+    visibleText: string,
+    source: string
+  ): {
+    oldText: string;
+    defaultNewText: string;
+  } | null;
 }

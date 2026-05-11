@@ -40,9 +40,16 @@
   }
 </script>
 
+<!-- Minimum height ensures the input is usable even when the node is very small.
+     Vertically center the editor against the node rect. -->
+{@const MIN_H = 28}
+{@const useH = Math.max(nodeRect.height, MIN_H)}
+{@const yOffset = (useH - nodeRect.height) / 2}
+
 <div
   class="pointer-events-auto fixed"
-  style="left:{nodeRect.left}px;top:{nodeRect.top}px;width:{nodeRect.width}px;height:{nodeRect.height}px">
+  style="left:{nodeRect.left}px;top:{nodeRect.top -
+    yOffset}px;width:{nodeRect.width}px;height:{useH}px">
   {#if isMultiline}
     <textarea
       bind:this={inputEl}

@@ -67,6 +67,7 @@
   let errorModalSource: string | null = $state(null);
   let rawTextEdit: {
     initialText: string;
+    lookupText: string;
     rect: { height: number; left: number; top: number; width: number };
   } | null = $state(null);
   let selectionRects: ViewportRect[] = $state([]);
@@ -169,7 +170,12 @@
     // Fallback: visible text edit via plain string-replace.
     const textHit = findTextAtPoint(me.clientX, me.clientY);
     if (textHit) {
-      rawTextEdit = { initialText: textHit.text, rect: textHit.rect };
+      // If the adapter has intelligent click interpretation (e.g. pie's
+      // calculated percentages map back to source values), use that.
+      const interpreted = adapter?.interpretClickedText?.(textHit.element, textHit.text, source);
+      const initial = interpreted?.defaultNewText ?? textHit.text;
+      const lookup = interpreted?.oldText ?? textHit.text;
+      rawTextEdit = { initialText: initial, lookupText: lookup, rect: textHit.rect };
     }
   }
 
@@ -177,8 +183,8 @@
     const edit = rawTextEdit;
     rawTextEdit = null;
     if (!edit) return;
-    const oldText = edit.initialText;
-    if (newText === oldText || newText.trim().length === 0) return;
+    const oldText = edit.lookupText;
+    if (newText === edit.initialText || newText.trim().length === 0) return;
     // Plain string-replace in source — first occurrence only to minimize
     // false matches when the same label appears multiple times.
     const idx = source.indexOf(oldText);
@@ -755,12 +761,13 @@
     {/if}
 
     {#if rawTextEdit}
+      {@const minH = 28}
+      {@const useH = Math.max(rawTextEdit.rect.height, minH)}
+      {@const yOffset = (useH - rawTextEdit.rect.height) / 2}
       <div
         class="pointer-events-auto fixed"
-        style="left:{rawTextEdit.rect.left}px;top:{rawTextEdit.rect.top}px;min-width:{Math.max(
-          rawTextEdit.rect.width + 20,
-          80
-        )}px;height:{rawTextEdit.rect.height}px">
+        style="left:{rawTextEdit.rect.left}px;top:{rawTextEdit.rect.top -
+          yOffset}px;min-width:{Math.max(rawTextEdit.rect.width + 20, 80)}px;height:{useH}px">
         <input
           type="text"
           class="h-full w-full rounded border-2 border-blue-500 bg-white px-1 text-center text-sm dark:bg-gray-900"
