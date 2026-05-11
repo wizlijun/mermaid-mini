@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EditModeToggle from '$/components/EditModeToggle.svelte';
   import FloatingToolbar from '$/components/FloatingToolbar.svelte';
   import { Button } from '$/components/ui/button';
   import { Separator } from '$/components/ui/separator';
@@ -9,7 +10,8 @@
   import MagnifyingGlassPlusIcon from '~icons/material-symbols/zoom-in';
   import MagnifyingGlassMinusIcon from '~icons/material-symbols/zoom-out';
 
-  let { panZoomState }: { panZoomState: PanZoomState } = $props();
+  let { panZoomState, canEdit = false }: { panZoomState: PanZoomState; canEdit?: boolean } =
+    $props();
 </script>
 
 <FloatingToolbar>
@@ -31,4 +33,6 @@
   <Button variant="ghost" size="icon" title="Full Screen" href={$urlsStore.view} target="_blank">
     <ExpandIcon />
   </Button>
+  <Separator orientation="vertical" />
+  <EditModeToggle disabled={!canEdit} />
 </FloatingToolbar>
