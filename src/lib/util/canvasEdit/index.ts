@@ -12,6 +12,13 @@ export {
 export { handleDragRelease, type HandleDragReleaseArgs } from './orchestrator';
 export { applyPatches } from './sourcePatch';
 export {
+  getEdgeBoundingRect,
+  getEdgeMidpoint,
+  getNodeBoundingRect,
+  type ViewportRect
+} from './svgGeometry';
+export {
+  extractEdgeIdFromSvgElement,
   extractNodeIdFromSvgElement,
   findEdgeIdAtPoint,
   findNodeElements,

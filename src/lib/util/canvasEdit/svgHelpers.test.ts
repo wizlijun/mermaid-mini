@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { extractNodeIdFromSvgElement, findEdgeIdAtPoint, findNodeElements } from './svgHelpers';
+import {
+  extractEdgeIdFromSvgElement,
+  extractNodeIdFromSvgElement,
+  findEdgeIdAtPoint,
+  findNodeElements
+} from './svgHelpers';
 
 describe('extractNodeIdFromSvgElement', () => {
   it('parses flowchart-v2 node id "flowchart-A-0" → "A"', () => {
@@ -56,3 +61,23 @@ describe('findNodeElements', () => {
 
 // findEdgeIdAtPoint is imported to verify the export exists; DOM hit-testing in jsdom is unreliable
 void findEdgeIdAtPoint;
+
+describe('extractEdgeIdFromSvgElement', () => {
+  it('parses mermaid edge id "L_A_B_0" → "A->B#0"', () => {
+    const el = document.createElement('g');
+    el.id = 'L_A_B_0';
+    expect(extractEdgeIdFromSvgElement(el)).toBe('A->B#0');
+  });
+
+  it('parses edge id with viewId prefix', () => {
+    const el = document.createElement('g');
+    el.id = 'graph-1-L_A_B_2';
+    expect(extractEdgeIdFromSvgElement(el)).toBe('A->B#2');
+  });
+
+  it('returns null when no match', () => {
+    const el = document.createElement('g');
+    el.id = 'not-an-edge';
+    expect(extractEdgeIdFromSvgElement(el)).toBeNull();
+  });
+});

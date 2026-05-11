@@ -15,16 +15,23 @@ export function findNodeElements(svgRoot: SVGSVGElement | Element): SVGGElement[
   return [...svgRoot.querySelectorAll<SVGGElement>('g.node')];
 }
 
+export function extractEdgeIdFromSvgElement(el: Element): string | null {
+  const id = el.id;
+  if (!id) return null;
+  const m = id.match(/L_(.+?)_(.+?)_(\d+)$/);
+  if (!m) return null;
+  return `${m[1]}->${m[2]}#${m[3]}`;
+}
+
 export function findEdgeIdAtPoint(
   _svgRoot: Element,
   clientX: number,
   clientY: number
-): SVGPathElement | null {
+): string | null {
   const elementsAtPoint = document.elementsFromPoint(clientX, clientY);
   for (const el of elementsAtPoint) {
-    if (el instanceof SVGPathElement && el.closest('g.edgePath')) {
-      return el;
-    }
+    const edgeGroup = el.closest?.('g.edgePath');
+    if (edgeGroup) return extractEdgeIdFromSvgElement(edgeGroup);
   }
   return null;
 }
