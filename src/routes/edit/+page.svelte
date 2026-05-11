@@ -21,7 +21,7 @@
   import View from '$/components/View.svelte';
   import type { EditorMode, Tab } from '$/types';
   import { shouldShowEditorChooser } from '$/util/migration/domainMigration';
-  import { getAdapterFor } from '$/util/canvasEdit';
+  import { canvasEditStore, getAdapterFor } from '$/util/canvasEdit';
   import { PanZoomState } from '$/util/panZoom';
   import { stateStore, updateCodeStore, urlsStore } from '$/util/state';
   import { logEvent, logMermaidChartClick } from '$/util/stats';
@@ -58,6 +58,10 @@
   let canEdit = $derived(
     !$stateStore.rough && getAdapterFor($stateStore.diagramType ?? '') !== undefined
   );
+
+  $effect(() => {
+    if (!canEdit) canvasEditStore.setEditMode(false);
+  });
 
   onMount(async () => {
     showEditorChooser = shouldShowEditorChooser();

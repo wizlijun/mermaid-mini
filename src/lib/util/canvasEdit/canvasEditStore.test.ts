@@ -58,4 +58,24 @@ describe('canvasEditStore', () => {
     expect(get(store).drag).toBeNull();
     expect(get(store).editMode).toBe(false);
   });
+
+  it('setEditMode(false) clears selection and drag', () => {
+    const store = createCanvasEditStore();
+    store.toggleEditMode();
+    store.selectNode('A');
+    store.startDrag({ cursorX: 0, cursorY: 0, fromAnchorSide: 'right', fromNodeId: 'A' });
+    store.setEditMode(false);
+    expect(get(store).editMode).toBe(false);
+    expect(get(store).selection).toBeNull();
+    expect(get(store).drag).toBeNull();
+  });
+
+  it('setEditMode(true) does not affect selection or drag', () => {
+    const store = createCanvasEditStore();
+    store.toggleEditMode();
+    store.selectNode('A');
+    store.setEditMode(true);
+    expect(get(store).editMode).toBe(true);
+    expect(get(store).selection).toEqual({ id: 'A', kind: 'node' });
+  });
 });
