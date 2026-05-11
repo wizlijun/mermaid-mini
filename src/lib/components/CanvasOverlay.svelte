@@ -1,14 +1,27 @@
 <script lang="ts">
+  import CanvasContextMenu from '$/components/CanvasContextMenu.svelte';
+  import EdgeFloatingMenu from '$/components/EdgeFloatingMenu.svelte';
+  import EdgeTypePicker from '$/components/EdgeTypePicker.svelte';
+  import InlineLabelEditor from '$/components/InlineLabelEditor.svelte';
+  import NodeFloatingMenu from '$/components/NodeFloatingMenu.svelte';
+  import ShapePicker from '$/components/ShapePicker.svelte';
   import {
+    applyPatches,
     canvasEditStore,
+    extractEdgeIdFromSvgElement,
     extractNodeIdFromSvgElement,
+    findEdgeIdAtPoint,
     findNodeElements,
     findNodeIdAtPoint,
+    getEdgeBoundingRect,
+    getEdgeMidpoint,
     getNodeAnchors,
+    getNodeBoundingRect,
     handleDragRelease,
     type AnchorPosition,
     type AnchorSide,
-    type DiagramAdapter
+    type DiagramAdapter,
+    type ViewportRect
   } from '$/util/canvasEdit';
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import { onDestroy } from 'svelte';
@@ -25,11 +38,25 @@
     svgRoot: SVGSVGElement | null;
   } = $props();
 
+  interface ContextMenuItem {
+    danger?: boolean;
+    label: string;
+    onclick: () => void;
+  }
+
+  function autofocus(node: HTMLInputElement) {
+    node.focus();
+    node.select();
+  }
+
   let anchorMap = new SvelteMap<string, AnchorPosition[]>();
   let editMode = $derived($canvasEditStore.editMode);
   let drag = $derived($canvasEditStore.drag);
   let intervalId: number | null = null;
   let mutationObs: MutationObserver | null = null;
+  let contextMenu: { items: ContextMenuItem[]; x: number; y: number } | null = $state(null);
+  let edgeMidpoint: { x: number; y: number } | null = $state(null);
+  let selectionRect: ViewportRect | null = $state(null);
 
   function recomputeAnchors() {
     if (!svgRoot) {
@@ -62,20 +89,121 @@
     return true;
   }
 
+  function recomputeSelectionRect() {
+    const sel = $canvasEditStore.selection;
+    if (!sel || !svgRoot) {
+      selectionRect = null;
+      edgeMidpoint = null;
+      return;
+    }
+    if (sel.kind === 'node') {
+      for (const nodeEl of findNodeElements(svgRoot)) {
+        if (extractNodeIdFromSvgElement(nodeEl) === sel.id) {
+          selectionRect = getNodeBoundingRect(nodeEl);
+          edgeMidpoint = null;
+          return;
+        }
+      }
+    } else {
+      for (const edgeEl of svgRoot.querySelectorAll<SVGGElement>('g.edgePath')) {
+        if (extractEdgeIdFromSvgElement(edgeEl) === sel.id) {
+          selectionRect = getEdgeBoundingRect(edgeEl);
+          edgeMidpoint = getEdgeMidpoint(edgeEl);
+          return;
+        }
+      }
+    }
+    selectionRect = null;
+    edgeMidpoint = null;
+  }
+
+  function onCanvasDblClick(event: MouseEvent | Event) {
+    const me = event as MouseEvent;
+    if (!editMode || !svgRoot) return;
+    const target = findNodeIdAtPoint(svgRoot, me.clientX, me.clientY);
+    if (target) {
+      canvasEditStore.selectNode(target);
+      handleEditLabel();
+    }
+  }
+
+  function onCanvasContextMenu(event: MouseEvent | Event) {
+    const me = event as MouseEvent;
+    if (!editMode || !svgRoot) return;
+    me.preventDefault();
+    const nodeId = findNodeIdAtPoint(svgRoot, me.clientX, me.clientY);
+    if (nodeId) {
+      canvasEditStore.selectNode(nodeId);
+      contextMenu = {
+        items: [
+          { label: 'Edit label', onclick: handleEditLabel },
+          { label: 'Add child node', onclick: handleAddChild },
+          { danger: true, label: 'Delete', onclick: handleDeleteSelection }
+        ],
+        x: me.clientX,
+        y: me.clientY
+      };
+      return;
+    }
+    const edgeId = findEdgeIdAtPoint(svgRoot, me.clientX, me.clientY);
+    if (edgeId) {
+      canvasEditStore.selectEdge(edgeId);
+      contextMenu = {
+        items: [
+          { label: 'Edit label', onclick: handleEditEdgeLabel },
+          { danger: true, label: 'Delete', onclick: handleDeleteSelection }
+        ],
+        x: me.clientX,
+        y: me.clientY
+      };
+    }
+  }
+
+  function onCanvasClick(event: MouseEvent | Event) {
+    const mouseEvent = event as MouseEvent;
+    if (!editMode || !svgRoot) return;
+    // Ignore clicks that originated on anchor buttons (they have their own logic).
+    if ((mouseEvent.target as HTMLElement | null)?.closest?.('button[aria-label^="Drag from"]')) {
+      return;
+    }
+    const target = findNodeIdAtPoint(svgRoot, mouseEvent.clientX, mouseEvent.clientY);
+    if (target) {
+      canvasEditStore.selectNode(target);
+      return;
+    }
+    const edgeId = findEdgeIdAtPoint(svgRoot, mouseEvent.clientX, mouseEvent.clientY);
+    if (edgeId) {
+      canvasEditStore.selectEdge(edgeId);
+      return;
+    }
+    canvasEditStore.clearSelection();
+  }
+
   $effect(() => {
     if (!editMode || !svgRoot) return;
     recomputeAnchors();
-    // Watch SVG transform changes (pan/zoom) via MutationObserver.
-    mutationObs = new MutationObserver(() => recomputeAnchors());
+    recomputeSelectionRect();
+    mutationObs = new MutationObserver(() => {
+      recomputeAnchors();
+      recomputeSelectionRect();
+    });
     mutationObs.observe(svgRoot, {
       attributeFilter: ['transform'],
       attributes: true,
       subtree: true
     });
-    // Fallback periodic refresh (catches scroll, resize, font-loading reflow).
-    intervalId = window.setInterval(recomputeAnchors, 200);
-    const onResize = () => recomputeAnchors();
+    intervalId = window.setInterval(() => {
+      recomputeAnchors();
+      recomputeSelectionRect();
+    }, 200);
+    const onResize = () => {
+      recomputeAnchors();
+      recomputeSelectionRect();
+    };
     window.addEventListener('resize', onResize);
+    svgRoot.addEventListener('click', onCanvasClick);
+    svgRoot.addEventListener('contextmenu', onCanvasContextMenu);
+    svgRoot.addEventListener('dblclick', onCanvasDblClick);
     return () => {
       mutationObs?.disconnect();
       mutationObs = null;
@@ -84,7 +212,18 @@
         intervalId = null;
       }
       window.removeEventListener('resize', onResize);
+      svgRoot?.removeEventListener('click', onCanvasClick);
+      svgRoot?.removeEventListener('contextmenu', onCanvasContextMenu);
+      svgRoot?.removeEventListener('dblclick', onCanvasDblClick);
     };
+  });
+
+  $effect(() => {
+    // Subscribe to selection changes so we recompute when it changes
+    // (the store is reactive in component context).
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    $canvasEditStore.selection;
+    recomputeSelectionRect();
   });
 
   onDestroy(() => {
@@ -151,6 +290,200 @@
     }
   });
 
+  $effect(() => {
+    if (!editMode) return;
+
+    function onKeydown(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      ) {
+        return;
+      }
+      const sel = $canvasEditStore.selection;
+      if (!sel) return;
+
+      if (event.key === 'Delete' || event.key === 'Backspace') {
+        event.preventDefault();
+        handleDeleteSelection();
+      } else if (event.key === 'F2' && sel.kind === 'node') {
+        event.preventDefault();
+        handleEditLabel();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        canvasEditStore.clearSelection();
+      }
+    }
+
+    window.addEventListener('keydown', onKeydown);
+    return () => window.removeEventListener('keydown', onKeydown);
+  });
+
+  let isEditingLabel = $state(false);
+  let editingLabelInitial = $state('');
+  let editingLabelNodeId: string | null = $state(null);
+  let currentLabelValue = $state('');
+  let isEditingEdgeLabel = $state(false);
+  let editingEdgeId: string | null = $state(null);
+  let currentEdgeLabelValue = $state('');
+  let shapePickerAnchor: HTMLElement | null = $state(null);
+  let arrowPickerAnchor: HTMLElement | null = $state(null);
+
+  function handleEditLabel() {
+    if (!adapter || !svgRoot) return;
+    const sel = $canvasEditStore.selection;
+    if (!sel || sel.kind !== 'node') return;
+    const index = adapter.extractIndex(source);
+    const node = index.nodes.get(sel.id);
+    if (!node) return;
+    editingLabelInitial = node.label;
+    currentLabelValue = node.label;
+    editingLabelNodeId = sel.id;
+    isEditingLabel = true;
+  }
+
+  function commitLabel(newLabel: string) {
+    const targetId = editingLabelNodeId;
+    isEditingLabel = false;
+    editingLabelNodeId = null;
+    if (!adapter || !targetId) return;
+    if (newLabel !== editingLabelInitial && newLabel.trim().length > 0) {
+      try {
+        const patches = adapter.buildPatch(source, {
+          newLabel,
+          nodeId: targetId,
+          type: 'renameLabel'
+        });
+        onUpdateCode(applyPatches(source, patches));
+      } catch (err) {
+        console.error('[canvasEdit] renameLabel failed:', err);
+      }
+    }
+  }
+
+  function cancelLabelEdit() {
+    isEditingLabel = false;
+    editingLabelNodeId = null;
+  }
+
+  // When the user switches selection mid-edit, commit (not discard) the in-progress
+  // edit to the original target. Calling commit* uses the captured target id, so
+  // the patch correctly goes to the previous node/edge even after selection moved.
+  $effect(() => {
+    const sel = $canvasEditStore.selection;
+    if (isEditingLabel && (!sel || sel.kind !== 'node' || sel.id !== editingLabelNodeId)) {
+      commitLabel(currentLabelValue);
+    }
+    if (isEditingEdgeLabel && (!sel || sel.kind !== 'edge' || sel.id !== editingEdgeId)) {
+      commitEdgeLabel(currentEdgeLabelValue);
+    }
+  });
+
+  function handleShapePicker(anchorEl: HTMLElement) {
+    shapePickerAnchor = anchorEl;
+  }
+
+  function selectShape(shapeKey: string) {
+    shapePickerAnchor = null;
+    if (!adapter) return;
+    const sel = $canvasEditStore.selection;
+    if (!sel || sel.kind !== 'node') return;
+    try {
+      const patches = adapter.buildPatch(source, {
+        newShape: shapeKey,
+        nodeId: sel.id,
+        type: 'changeShape'
+      });
+      onUpdateCode(applyPatches(source, patches));
+    } catch (err) {
+      console.error('[canvasEdit] changeShape failed:', err);
+    }
+  }
+
+  function handleAddChild() {
+    if (!adapter || !svgRoot) return;
+    const sel = $canvasEditStore.selection;
+    if (!sel || sel.kind !== 'node') return;
+    handleDragRelease({
+      adapter,
+      dropTargetNodeId: null,
+      fromNodeId: sel.id,
+      onError: (err) => console.error('[canvasEdit]', err),
+      source,
+      updateCode: onUpdateCode
+    });
+  }
+
+  function handleDeleteSelection() {
+    if (!adapter) return;
+    const sel = $canvasEditStore.selection;
+    if (!sel) return;
+    try {
+      const op =
+        sel.kind === 'node'
+          ? { nodeId: sel.id, type: 'deleteNode' as const }
+          : { edgeId: sel.id, type: 'deleteEdge' as const };
+      const patches = adapter.buildPatch(source, op);
+      onUpdateCode(applyPatches(source, patches));
+      canvasEditStore.clearSelection();
+    } catch (err) {
+      console.error('[canvasEdit] delete failed:', err);
+    }
+  }
+
+  function handleEditEdgeLabel() {
+    if (!adapter) return;
+    const sel = $canvasEditStore.selection;
+    if (!sel || sel.kind !== 'edge') return;
+    const index = adapter.extractIndex(source);
+    const edge = index.edges.find((e) => e.edgeId === sel.id);
+    if (!edge) return;
+    currentEdgeLabelValue = edge.label ?? '';
+    editingEdgeId = sel.id;
+    isEditingEdgeLabel = true;
+  }
+
+  function commitEdgeLabel(newLabel: string) {
+    const targetEdgeId = editingEdgeId;
+    isEditingEdgeLabel = false;
+    editingEdgeId = null;
+    if (!adapter || !targetEdgeId) return;
+    if (newLabel.trim().length > 0) {
+      try {
+        const patches = adapter.buildPatch(source, {
+          edgeId: targetEdgeId,
+          label: newLabel,
+          type: 'addEdgeLabel'
+        });
+        onUpdateCode(applyPatches(source, patches));
+      } catch (err) {
+        console.error('[canvasEdit] addEdgeLabel failed:', err);
+      }
+    }
+  }
+
+  function handleArrowPicker(anchorEl: HTMLElement) {
+    arrowPickerAnchor = anchorEl;
+  }
+
+  function selectArrow(typeKey: string) {
+    arrowPickerAnchor = null;
+    if (!adapter) return;
+    const sel = $canvasEditStore.selection;
+    if (!sel || sel.kind !== 'edge') return;
+    try {
+      const patches = adapter.buildPatch(source, {
+        edgeId: sel.id,
+        newType: typeKey,
+        type: 'changeEdgeType'
+      });
+      onUpdateCode(applyPatches(source, patches));
+    } catch (err) {
+      console.error('[canvasEdit] changeEdgeType failed:', err);
+    }
+  }
+
   function ghostLineFromAnchor(): AnchorPosition | null {
     const currentDrag = drag;
     if (!currentDrag) return null;
@@ -176,6 +509,31 @@
       {/each}
     {/each}
 
+    {#if selectionRect}
+      <div
+        class="pointer-events-none fixed rounded-md border-2 border-dashed border-blue-500"
+        style="left:{selectionRect.left - 4}px;top:{selectionRect.top -
+          4}px;width:{selectionRect.width + 8}px;height:{selectionRect.height + 8}px">
+      </div>
+    {/if}
+
+    {#if selectionRect && $canvasEditStore.selection?.kind === 'node'}
+      <NodeFloatingMenu
+        nodeRect={selectionRect}
+        onAddChild={handleAddChild}
+        onDelete={handleDeleteSelection}
+        onEdit={handleEditLabel}
+        onShape={handleShapePicker} />
+    {/if}
+
+    {#if edgeMidpoint && $canvasEditStore.selection?.kind === 'edge'}
+      <EdgeFloatingMenu
+        midpoint={edgeMidpoint}
+        onArrow={handleArrowPicker}
+        onDelete={handleDeleteSelection}
+        onEdit={handleEditEdgeLabel} />
+    {/if}
+
     {#if drag && ghostFrom}
       <svg class="pointer-events-none absolute inset-0 h-full w-full" style="overflow:visible">
         <line
@@ -190,5 +548,61 @@
             : '4 4'} />
       </svg>
     {/if}
+
+    {#if isEditingLabel && selectionRect && $canvasEditStore.selection?.kind === 'node'}
+      <InlineLabelEditor
+        initialLabel={editingLabelInitial}
+        nodeRect={selectionRect}
+        onCancel={cancelLabelEdit}
+        onSubmit={commitLabel}
+        bind:value={currentLabelValue} />
+    {/if}
+
+    {#if shapePickerAnchor && adapter}
+      <ShapePicker
+        anchor={shapePickerAnchor}
+        options={adapter.getNodeShapes()}
+        onClose={() => (shapePickerAnchor = null)}
+        onSelect={selectShape} />
+    {/if}
+
+    {#if arrowPickerAnchor && adapter}
+      <EdgeTypePicker
+        anchor={arrowPickerAnchor}
+        options={adapter.getEdgeTypes()}
+        onClose={() => (arrowPickerAnchor = null)}
+        onSelect={selectArrow} />
+    {/if}
+
+    {#if isEditingEdgeLabel && edgeMidpoint}
+      <div
+        class="pointer-events-auto fixed"
+        style="left:{edgeMidpoint.x}px;top:{edgeMidpoint.y}px;transform:translate(-50%,-50%)">
+        <input
+          type="text"
+          class="w-32 rounded border-2 border-blue-500 bg-white px-2 py-1 text-center text-sm dark:bg-gray-900"
+          bind:value={currentEdgeLabelValue}
+          onblur={() => commitEdgeLabel(currentEdgeLabelValue)}
+          onkeydown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              commitEdgeLabel(currentEdgeLabelValue);
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              isEditingEdgeLabel = false;
+              editingEdgeId = null;
+            }
+          }}
+          use:autofocus />
+      </div>
+    {/if}
   </div>
+
+  {#if contextMenu}
+    <CanvasContextMenu
+      items={contextMenu.items}
+      onClose={() => (contextMenu = null)}
+      x={contextMenu.x}
+      y={contextMenu.y} />
+  {/if}
 {/if}
