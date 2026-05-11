@@ -4,7 +4,9 @@
   import EdgeTypePicker from '$/components/EdgeTypePicker.svelte';
   import InlineLabelEditor from '$/components/InlineLabelEditor.svelte';
   import NodeFloatingMenu from '$/components/NodeFloatingMenu.svelte';
+  import PatchErrorModal from '$/components/PatchErrorModal.svelte';
   import ShapePicker from '$/components/ShapePicker.svelte';
+  import { toast } from 'svelte-sonner';
   import {
     applyPatches,
     canvasEditStore,
@@ -52,10 +54,14 @@
   let anchorMap = new SvelteMap<string, AnchorPosition[]>();
   let editMode = $derived($canvasEditStore.editMode);
   let drag = $derived($canvasEditStore.drag);
-  let intervalId: number | null = null;
   let mutationObs: MutationObserver | null = null;
+  let resizeObs: ResizeObserver | null = null;
+  let touchHoldTimer: number | null = null;
+  let touchStartNodeId: string | null = null;
+  let touchStartPoint: { x: number; y: number } | null = null;
   let contextMenu: { items: ContextMenuItem[]; x: number; y: number } | null = $state(null);
   let edgeMidpoint: { x: number; y: number } | null = $state(null);
+  let errorModalSource: string | null = $state(null);
   let selectionRect: ViewportRect | null = $state(null);
 
   function recomputeAnchors() {
@@ -115,6 +121,14 @@
     }
     selectionRect = null;
     edgeMidpoint = null;
+  }
+
+  function showPatchError(err: Error, attemptedSource?: string) {
+    console.error('[canvasEdit]', err);
+    toast.error(`Canvas edit failed: ${err.message}`);
+    if (attemptedSource !== undefined) {
+      errorModalSource = attemptedSource;
+    }
   }
 
   function onCanvasDblClick(event: MouseEvent | Event) {
@@ -179,6 +193,61 @@
     canvasEditStore.clearSelection();
   }
 
+  function onTouchStart(event: TouchEvent | Event) {
+    if (!editMode || !svgRoot) return;
+    const te = event as TouchEvent;
+    if (te.touches.length !== 1) return;
+    const t = te.touches[0];
+    const nodeId = findNodeIdAtPoint(svgRoot, t.clientX, t.clientY);
+    if (!nodeId) return;
+    touchStartPoint = { x: t.clientX, y: t.clientY };
+    touchStartNodeId = nodeId;
+    if (touchHoldTimer !== null) clearTimeout(touchHoldTimer);
+    touchHoldTimer = window.setTimeout(() => {
+      if (!touchStartNodeId || !touchStartPoint) return;
+      const anchors = anchorMap.get(touchStartNodeId);
+      let side: AnchorSide = 'right';
+      if (anchors) {
+        let minDist = Infinity;
+        for (const a of anchors) {
+          const d = Math.hypot(a.x - touchStartPoint.x, a.y - touchStartPoint.y);
+          if (d < minDist) {
+            minDist = d;
+            side = a.side;
+          }
+        }
+      }
+      canvasEditStore.startDrag({
+        cursorX: touchStartPoint.x,
+        cursorY: touchStartPoint.y,
+        fromAnchorSide: side,
+        fromNodeId: touchStartNodeId
+      });
+      touchHoldTimer = null;
+    }, 500);
+  }
+
+  function onTouchMove(event: TouchEvent | Event) {
+    const te = event as TouchEvent;
+    if (te.touches.length !== 1 || !touchStartPoint) return;
+    const t = te.touches[0];
+    const dx = t.clientX - touchStartPoint.x;
+    const dy = t.clientY - touchStartPoint.y;
+    if (Math.hypot(dx, dy) > 10 && touchHoldTimer !== null) {
+      clearTimeout(touchHoldTimer);
+      touchHoldTimer = null;
+    }
+  }
+
+  function onTouchEnd() {
+    if (touchHoldTimer !== null) {
+      clearTimeout(touchHoldTimer);
+      touchHoldTimer = null;
+    }
+    touchStartPoint = null;
+    touchStartNodeId = null;
+  }
+
   $effect(() => {
     if (!editMode || !svgRoot) return;
     recomputeAnchors();
@@ -192,10 +261,11 @@
       attributes: true,
       subtree: true
     });
-    intervalId = window.setInterval(() => {
+    resizeObs = new ResizeObserver(() => {
       recomputeAnchors();
       recomputeSelectionRect();
-    }, 200);
+    });
+    resizeObs.observe(svgRoot);
     const onResize = () => {
       recomputeAnchors();
       recomputeSelectionRect();
@@ -204,17 +274,23 @@
     svgRoot.addEventListener('click', onCanvasClick);
     svgRoot.addEventListener('contextmenu', onCanvasContextMenu);
     svgRoot.addEventListener('dblclick', onCanvasDblClick);
+    svgRoot.addEventListener('touchstart', onTouchStart, { passive: true });
+    svgRoot.addEventListener('touchmove', onTouchMove, { passive: true });
+    svgRoot.addEventListener('touchend', onTouchEnd, { passive: true });
+    svgRoot.addEventListener('touchcancel', onTouchEnd, { passive: true });
     return () => {
       mutationObs?.disconnect();
       mutationObs = null;
-      if (intervalId !== null) {
-        clearInterval(intervalId);
-        intervalId = null;
-      }
+      resizeObs?.disconnect();
+      resizeObs = null;
       window.removeEventListener('resize', onResize);
       svgRoot?.removeEventListener('click', onCanvasClick);
       svgRoot?.removeEventListener('contextmenu', onCanvasContextMenu);
       svgRoot?.removeEventListener('dblclick', onCanvasDblClick);
+      svgRoot?.removeEventListener('touchstart', onTouchStart);
+      svgRoot?.removeEventListener('touchmove', onTouchMove);
+      svgRoot?.removeEventListener('touchend', onTouchEnd);
+      svgRoot?.removeEventListener('touchcancel', onTouchEnd);
     };
   });
 
@@ -228,7 +304,7 @@
 
   onDestroy(() => {
     mutationObs?.disconnect();
-    if (intervalId !== null) clearInterval(intervalId);
+    resizeObs?.disconnect();
   });
 
   function onAnchorPointerDown(event: PointerEvent, nodeId: string, side: AnchorSide) {
@@ -261,7 +337,7 @@
         adapter,
         dropTargetNodeId,
         fromNodeId: drag.fromNodeId,
-        onError: (err) => console.error('[canvasEdit] drag release failed:', err),
+        onError: (err) => showPatchError(err),
         source,
         updateCode: onUpdateCode
       });
@@ -355,9 +431,10 @@
           nodeId: targetId,
           type: 'renameLabel'
         });
-        onUpdateCode(applyPatches(source, patches));
+        const next = applyPatches(source, patches);
+        onUpdateCode(next);
       } catch (err) {
-        console.error('[canvasEdit] renameLabel failed:', err);
+        showPatchError(err instanceof Error ? err : new Error(String(err)));
       }
     }
   }
@@ -395,9 +472,10 @@
         nodeId: sel.id,
         type: 'changeShape'
       });
-      onUpdateCode(applyPatches(source, patches));
+      const next = applyPatches(source, patches);
+      onUpdateCode(next);
     } catch (err) {
-      console.error('[canvasEdit] changeShape failed:', err);
+      showPatchError(err instanceof Error ? err : new Error(String(err)));
     }
   }
 
@@ -409,7 +487,7 @@
       adapter,
       dropTargetNodeId: null,
       fromNodeId: sel.id,
-      onError: (err) => console.error('[canvasEdit]', err),
+      onError: (err) => showPatchError(err),
       source,
       updateCode: onUpdateCode
     });
@@ -425,10 +503,11 @@
           ? { nodeId: sel.id, type: 'deleteNode' as const }
           : { edgeId: sel.id, type: 'deleteEdge' as const };
       const patches = adapter.buildPatch(source, op);
-      onUpdateCode(applyPatches(source, patches));
+      const next = applyPatches(source, patches);
+      onUpdateCode(next);
       canvasEditStore.clearSelection();
     } catch (err) {
-      console.error('[canvasEdit] delete failed:', err);
+      showPatchError(err instanceof Error ? err : new Error(String(err)));
     }
   }
 
@@ -456,9 +535,10 @@
           label: newLabel,
           type: 'addEdgeLabel'
         });
-        onUpdateCode(applyPatches(source, patches));
+        const next = applyPatches(source, patches);
+        onUpdateCode(next);
       } catch (err) {
-        console.error('[canvasEdit] addEdgeLabel failed:', err);
+        showPatchError(err instanceof Error ? err : new Error(String(err)));
       }
     }
   }
@@ -478,9 +558,10 @@
         newType: typeKey,
         type: 'changeEdgeType'
       });
-      onUpdateCode(applyPatches(source, patches));
+      const next = applyPatches(source, patches);
+      onUpdateCode(next);
     } catch (err) {
-      console.error('[canvasEdit] changeEdgeType failed:', err);
+      showPatchError(err instanceof Error ? err : new Error(String(err)));
     }
   }
 
@@ -605,4 +686,8 @@
       x={contextMenu.x}
       y={contextMenu.y} />
   {/if}
+{/if}
+
+{#if errorModalSource !== null}
+  <PatchErrorModal sourceCode={errorModalSource} onClose={() => (errorModalSource = null)} />
 {/if}
