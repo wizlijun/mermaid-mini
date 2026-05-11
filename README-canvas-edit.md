@@ -1,81 +1,77 @@
-# mermaid-mini (canvas-edit fork)
+# mermaid-mini
 
-A fork of [mermaid-live-editor](https://github.com/mermaid-js/mermaid-live-editor) with an additional **canvas-edit** module that lets users edit mermaid diagrams directly on the rendered SVG (drag nodes, double-click labels, etc.) for 26 diagram types.
+Drop-in replacement for `mermaid` 11.x that adds canvas-edit interactivity — click and drag the rendered SVG to edit the underlying mermaid source. Designed for Svelte 5 hosts that do **not** use Tailwind.
 
-## Status
-
-This is **also a Svelte 5 component library** — other Svelte 5 / SvelteKit applications can install it as a dependency to get the canvas-edit UI plus the source-patching engine.
-
-## Installation in your app (consumer side)
-
-In your consumer app's `package.json`:
-
-```json
-{
-  "dependencies": {
-    "mermaid-mini": "github:wizlijun/mermaid-mini#v11.14.0-mdeditor.1",
-    "mermaid": "^11.14.0",
-    "svelte": "^5.0.0"
-  }
-}
-```
-
-Then:
+## Install
 
 ```bash
-pnpm install
+pnpm add github:wizlijun/mermaid-mini#v11.14.0-mdeditor.1
 ```
 
-`pnpm` will clone the repo at the tag, run our `prepare` script (which calls `svelte-kit sync && svelte-package`), and the built library lands in `node_modules/mermaid-mini/dist/`.
+`mermaid-mini` carries `mermaid` as a regular dependency, so you can drop your existing `"mermaid"` line and use this one instead. `svelte` is the only `peerDependency` and must be `^5`.
 
-### Tailwind setup (consumer side)
+`pnpm install` triggers our `prepare` script which runs `svelte-package` and the Tailwind CSS compile, producing `dist/`.
 
-Our components use Tailwind 4 utility classes. In your consumer's `tailwind.config` / `app.css`:
+## Entry points
 
-```css
-@import 'tailwindcss';
+| Specifier                 | What you get                                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| `mermaid-mini`            | Default export from upstream `mermaid` — `initialize` + `render` API, **fully 11.x compatible** |
+| `mermaid-mini/components` | Svelte 5 components: `CanvasOverlay`, `EditModeToggle`, etc.                                    |
+| `mermaid-mini/canvasEdit` | Pure-TS API: `getAdapterFor`, `applyPatches`, adapter types                                     |
+| `mermaid-mini/style.css`  | Pre-compiled stylesheet for the components — **import once**                                    |
 
-/* scan our library for Tailwind classes */
-@source '../node_modules/mermaid-mini/dist';
+## No Tailwind required
+
+Components ship with a pre-compiled `dist/style.css` containing exactly the utility classes they use. Consumers do **not** need to install or configure Tailwind. Just import the stylesheet once:
+
+```svelte
+<script>
+  import 'mermaid-mini/style.css';
+</script>
 ```
-
-(For Tailwind 3 with content scan: add `"./node_modules/mermaid-mini/dist/**/*.{svelte,js,ts}"` to `content`.)
-
-### Optional dependency
-
-Components that surface toast errors use `svelte-sonner`. Install it if you want the toast UX:
-
-```bash
-pnpm add svelte-sonner
-```
-
-If you don't, the toast call becomes a no-op (does nothing visible).
 
 ## Usage
 
-### 1. Wrap your mermaid `<svg>` with `CanvasOverlay`
+### 1. Drop-in replacement for `mermaid`
 
 ```svelte
 <script lang="ts">
+  import mermaid from 'mermaid-mini';
+
+  mermaid.initialize({ startOnLoad: false, securityLevel: 'loose' });
+  let svg = $state('');
+  mermaid.render('id1', 'flowchart TD\nA-->B').then((r) => (svg = r.svg));
+</script>
+
+<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+{@html svg}
+```
+
+The `render()` SVG string is self-contained — works offline, PDF export, and HTML embed scenarios.
+
+### 2. Canvas-edit UI
+
+```svelte
+<script lang="ts">
+  import 'mermaid-mini/style.css';
   import { CanvasOverlay, EditModeToggle } from 'mermaid-mini/components';
-  import { getAdapterFor, applyPatches } from 'mermaid-mini/canvasEdit';
-  import mermaid from 'mermaid';
-  import { onMount } from 'svelte';
+  import { getAdapterFor } from 'mermaid-mini/canvasEdit';
+  import mermaid from 'mermaid-mini';
 
   let source = $state('flowchart TD\n  A --> B\n  B --> C');
   let svgRoot: SVGSVGElement | null = $state(null);
   let diagramType = $state('flowchart-v2');
-  let mermaidContainer: HTMLDivElement;
+  let container: HTMLDivElement;
 
   let adapter = $derived(getAdapterFor(diagramType) ?? null);
   let canEdit = $derived(adapter !== null);
 
   async function rerender(code: string) {
-    const id = 'mermaid-' + Date.now();
-    const { svg, diagramType: dt } = await mermaid.render(id, code);
-    mermaidContainer.innerHTML = svg;
-    svgRoot = mermaidContainer.querySelector('svg');
-    diagramType = dt;
+    const { svg, diagramType: dt } = await mermaid.render('m-' + Date.now(), code);
+    container.innerHTML = svg;
+    svgRoot = container.querySelector('svg');
+    diagramType = dt ?? 'flowchart-v2';
   }
 
   $effect(() => {
@@ -83,19 +79,15 @@ If you don't, the toast call becomes a no-op (does nothing visible).
   });
 </script>
 
-<EditModeToggle disabled={!canEdit} />
+<EditModeToggle editing={canEdit} onToggle={() => {}} />
 
 <div class="relative h-full w-full">
-  <div bind:this={mermaidContainer} class="h-full w-full"></div>
+  <div bind:this={container} class="h-full w-full"></div>
   <CanvasOverlay {svgRoot} {adapter} {source} onUpdateCode={(next) => (source = next)} />
 </div>
 ```
 
-That's it. The `CanvasOverlay` reads the active adapter for the current diagram type, attaches anchors / click handlers to the rendered SVG, and produces source-code patches that you echo back via `onUpdateCode`.
-
-### 2. Pure source-code API (no UI)
-
-If you only need the source-patching engine (for example, building your own UI or running code-mod operations server-side):
+### 3. Pure source-code API (no UI)
 
 ```ts
 import { getAdapterFor, applyPatches } from 'mermaid-mini/canvasEdit';
@@ -114,59 +106,30 @@ const op: CanvasOp = {
 };
 
 const patches = adapter.buildPatch(source, op);
-const newSource = applyPatches(source, patches);
+const next = applyPatches(source, patches);
 // 'flowchart TD\n  A --> B\n  B --> C[New]\n'
 ```
 
 ## Supported diagram types
 
-26 total (full mermaid 11 coverage). Canvas interaction quality varies by type:
+26 total. Canvas-edit fidelity depends on what each mermaid renderer exposes in its SVG output:
 
-| Tier         | Interaction                                                                                                 | Diagram types                                                                                      |
-| ------------ | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| **Full**     | Click select, anchors, drag-to-connect, menus                                                               | flowchart, classDiagram, state, er, block, requirement, mindmap, kanban                            |
-| **Partial**  | Visible-text double-click edit only (mermaid doesn't expose node-level DOM)                                 | c4, architecture, ishikawa, journey, gantt, treemap, timeline, sequence, sankey, wardley, gitGraph |
-| **Data-viz** | Same double-click-text fallback (pie's percentage maps back to the source value via `interpretClickedText`) | pie, radar, quadrantChart, xychart, packet, venn, treeView                                         |
+| Tier         | Interaction                                                                               | Diagram types                                                                                      |
+| ------------ | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| **Full**     | Click select, anchors, drag-to-connect, menus, double-click rename                        | flowchart, classDiagram, state, er, block, requirement, mindmap, kanban                            |
+| **Partial**  | Double-click any visible text to edit it via plain string-replace in source               | c4, architecture, ishikawa, journey, gantt, treemap, timeline, sequence, sankey, wardley, gitGraph |
+| **Data-viz** | Same fallback — pie's percentage maps back to the source value via `interpretClickedText` | pie, radar, quadrantChart, xychart, packet, venn, treeView                                         |
 
-## Releasing a new version (fork maintainer side)
+## Differences from upstream `mermaid` 11.x
 
-1. Bump `version` in `package.json` to `v11.14.0-mdeditor.X`
-2. Commit the bump
-3. Tag: `git tag v11.14.0-mdeditor.X && git push --tags`
-4. Consumer updates the tag in their package.json and runs `pnpm install`
+- Adds `/components` and `/canvasEdit` entries
+- Default entry re-exports `mermaid` verbatim — `initialize`, `render`, `parse`, `mermaidAPI`, etc. all unchanged
+- No new global side-effects on import; canvas-edit modules are only loaded if you import them explicitly
 
-The `prepare` script (already in `package.json`) automatically runs `svelte-kit sync && svelte-package` so `dist/` is built fresh on every install — no need to commit `dist/` to the repo.
+## Versioning
 
-## What's in `dist/`
-
-```
-dist/
-├── index.{js,d.ts}                    # barrel: re-exports canvasEdit
-├── components/
-│   ├── index.{js,d.ts}                # barrel: re-exports all components
-│   ├── CanvasOverlay.svelte
-│   ├── EditModeToggle.svelte
-│   ├── NodeFloatingMenu.svelte
-│   ├── EdgeFloatingMenu.svelte
-│   ├── InlineLabelEditor.svelte
-│   ├── CanvasContextMenu.svelte
-│   ├── ShapePicker.svelte
-│   ├── EdgeTypePicker.svelte
-│   ├── DragTimeEdgeTypePicker.svelte
-│   └── PatchErrorModal.svelte
-└── util/
-    └── canvasEdit/
-        ├── index.{js,d.ts}            # public API
-        ├── types.{js,d.ts}            # all interfaces
-        ├── sourcePatch.{js,d.ts}      # applyPatches engine
-        ├── canvasEditStore.{js,d.ts}  # Svelte store
-        ├── orchestrator.{js,d.ts}     # drag-release handler
-        ├── svgHelpers.{js,d.ts}       # DOM hit-testing
-        ├── svgGeometry.{js,d.ts}      # ViewportRect helpers
-        ├── adapters/                  # 26 DiagramAdapter implementations
-        └── domAdapters/               # 7 DomAdapter implementations
-```
+`v<upstream-mermaid-version>-mdeditor.<patch>`. Current: `v11.14.0-mdeditor.1`. Bump the patch for canvas-edit-only fixes; bump the upstream prefix when re-basing on a newer mermaid release.
 
 ## License
 
-MIT (same as mermaid-live-editor upstream).
+MIT (same as upstream).

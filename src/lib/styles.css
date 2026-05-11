@@ -1,0 +1,23 @@
+/*
+ * mermaid-mini library entry CSS.
+ *
+ * The Tailwind CLI scans the @source globs below and emits ONLY the utility
+ * classes actually used by our shipped components into dist/style.css.
+ * Consumers import it with:
+ *
+ *   import 'mermaid-mini/style.css';
+ *
+ * They do NOT need Tailwind installed in their own project.
+ */
+@import 'tailwindcss' source(none);
+
+@source './components/CanvasContextMenu.svelte';
+@source './components/CanvasOverlay.svelte';
+@source './components/DragTimeEdgeTypePicker.svelte';
+@source './components/EdgeFloatingMenu.svelte';
+@source './components/EdgeTypePicker.svelte';
+@source './components/EditModeToggle.svelte';
+@source './components/InlineLabelEditor.svelte';
+@source './components/NodeFloatingMenu.svelte';
+@source './components/PatchErrorModal.svelte';
+@source './components/ShapePicker.svelte';

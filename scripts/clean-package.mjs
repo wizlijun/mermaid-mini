@@ -92,8 +92,17 @@ async function main() {
     }
   }
 
-  // 3) Remove top-level app helpers we don't want exported.
-  for (const f of ['constants.js', 'constants.d.ts', 'utils.js', 'utils.d.ts', 'types.d.ts']) {
+  // 3) Remove top-level app helpers we don't want exported. We KEEP style.css
+  //    (compiled by `build:lib-css`) and styles.css.d.ts if svelte-package
+  //    emitted one.
+  for (const f of [
+    'constants.js',
+    'constants.d.ts',
+    'utils.js',
+    'utils.d.ts',
+    'types.d.ts',
+    'styles.css'
+  ]) {
     await rmIfExists(path.join(DIST, f));
   }
 
