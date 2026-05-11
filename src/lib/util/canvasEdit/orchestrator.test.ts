@@ -90,6 +90,72 @@ describe('orchestrator.handleDragRelease — flowchart', () => {
   });
 });
 
+describe('orchestrator.handleDragRelease — selectedEdgeType', () => {
+  it('creates edge with default type when selectedEdgeType is not provided', () => {
+    const src = 'flowchart TD\n    A[Start]\n    B[End]\n';
+    const updateCode = vi.fn();
+    handleDragRelease({
+      adapter: flowchartAdapter,
+      dropTargetNodeId: 'B',
+      fromNodeId: 'A',
+      source: src,
+      updateCode
+    });
+    expect(updateCode.mock.calls[0][0]).toBe(
+      'flowchart TD\n    A[Start]\n    B[End]\n    A --> B\n'
+    );
+  });
+
+  it('creates edge with selectedEdgeType when provided', () => {
+    const src = 'flowchart TD\n    A[Start]\n    B[End]\n';
+    const updateCode = vi.fn();
+    handleDragRelease({
+      adapter: flowchartAdapter,
+      dropTargetNodeId: 'B',
+      fromNodeId: 'A',
+      selectedEdgeType: 'dotted',
+      source: src,
+      updateCode
+    });
+    expect(updateCode).toHaveBeenCalledTimes(1);
+    expect(updateCode.mock.calls[0][0]).toBe(
+      'flowchart TD\n    A[Start]\n    B[End]\n    A -.-> B\n'
+    );
+  });
+
+  it('ignores selectedEdgeType when creating a new node (createNodeAndEdge)', () => {
+    const src = 'flowchart TD\n    A[Start]\n';
+    const updateCode = vi.fn();
+    handleDragRelease({
+      adapter: flowchartAdapter,
+      dropTargetNodeId: null,
+      fromNodeId: 'A',
+      selectedEdgeType: 'thick',
+      source: src,
+      updateCode
+    });
+    expect(updateCode).toHaveBeenCalledTimes(1);
+    // createNodeAndEdge path — selectedEdgeType is not applied since op.type !== 'createEdge'
+    expect(updateCode.mock.calls[0][0]).toMatch(/A --> node1\[New]/);
+  });
+
+  it('ignores selectedEdgeType when it is null', () => {
+    const src = 'flowchart TD\n    A[Start]\n    B[End]\n';
+    const updateCode = vi.fn();
+    handleDragRelease({
+      adapter: flowchartAdapter,
+      dropTargetNodeId: 'B',
+      fromNodeId: 'A',
+      selectedEdgeType: null,
+      source: src,
+      updateCode
+    });
+    expect(updateCode.mock.calls[0][0]).toBe(
+      'flowchart TD\n    A[Start]\n    B[End]\n    A --> B\n'
+    );
+  });
+});
+
 describe('orchestrator.handleDragRelease — tree-mode guard', () => {
   it('rejects drag-to-existing-node for tree diagrams (canConnectArbitrary=false)', () => {
     const src = 'mindmap\n  Root\n    A\n    B\n';

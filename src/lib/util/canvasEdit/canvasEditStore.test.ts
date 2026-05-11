@@ -49,6 +49,33 @@ describe('canvasEditStore', () => {
     expect(get(store).drag).toBeNull();
   });
 
+  it('startDrag initialises selectedEdgeType to null', () => {
+    const store = createCanvasEditStore();
+    store.startDrag({ cursorX: 0, cursorY: 0, fromAnchorSide: 'right', fromNodeId: 'A' });
+    expect(get(store).drag?.selectedEdgeType).toBeNull();
+  });
+
+  it('setDragSelectedEdgeType updates selectedEdgeType while drag is active', () => {
+    const store = createCanvasEditStore();
+    store.startDrag({ cursorX: 0, cursorY: 0, fromAnchorSide: 'right', fromNodeId: 'A' });
+    store.setDragSelectedEdgeType('dotted');
+    expect(get(store).drag?.selectedEdgeType).toBe('dotted');
+  });
+
+  it('setDragSelectedEdgeType is a no-op when no drag is active', () => {
+    const store = createCanvasEditStore();
+    store.setDragSelectedEdgeType('dotted');
+    expect(get(store).drag).toBeNull();
+  });
+
+  it('setDragSelectedEdgeType can reset the type to null', () => {
+    const store = createCanvasEditStore();
+    store.startDrag({ cursorX: 0, cursorY: 0, fromAnchorSide: 'right', fromNodeId: 'A' });
+    store.setDragSelectedEdgeType('thick');
+    store.setDragSelectedEdgeType(null);
+    expect(get(store).drag?.selectedEdgeType).toBeNull();
+  });
+
   it('disabling editMode clears selection and drag', () => {
     const store = createCanvasEditStore();
     store.toggleEditMode();

@@ -16,6 +16,7 @@ export interface DragInfo {
   fromAnchorSide: AnchorSide;
   fromNodeId: string;
   hoveredNodeId: string | null;
+  selectedEdgeType: string | null;
 }
 
 export type DragState = DragInfo | null;
@@ -32,6 +33,7 @@ export type CanvasEditStore = Writable<CanvasEditState> & {
   selectEdge(id: string): void;
   selectNode(id: string): void;
   setDragHoveredNode(id: string | null): void;
+  setDragSelectedEdgeType(type: string | null): void;
   setEditMode(on: boolean): void;
   startDrag(init: {
     cursorX: number;
@@ -70,13 +72,16 @@ export function createCanvasEditStore(): CanvasEditStore {
     setDragHoveredNode(id) {
       update((s) => (s.drag ? { ...s, drag: { ...s.drag, hoveredNodeId: id } } : s));
     },
+    setDragSelectedEdgeType(type) {
+      update((s) => (s.drag ? { ...s, drag: { ...s.drag, selectedEdgeType: type } } : s));
+    },
     setEditMode(on) {
       update((s) =>
         on ? { ...s, editMode: true } : { drag: null, editMode: false, selection: [] }
       );
     },
     startDrag(init) {
-      update((s) => ({ ...s, drag: { ...init, hoveredNodeId: null } }));
+      update((s) => ({ ...s, drag: { ...init, hoveredNodeId: null, selectedEdgeType: null } }));
     },
     subscribe,
     toggleEditMode() {

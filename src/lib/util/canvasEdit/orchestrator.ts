@@ -6,6 +6,7 @@ export interface HandleDragReleaseArgs {
   dropTargetNodeId: string | null;
   fromNodeId: string;
   onError?: (err: Error) => void;
+  selectedEdgeType?: string | null;
   source: string;
   updateCode: (newSource: string) => void;
 }
@@ -19,7 +20,8 @@ function generateNodeId(source: string, adapter: DiagramAdapter, prefix = 'node'
 }
 
 export function handleDragRelease(args: HandleDragReleaseArgs): void {
-  const { adapter, dropTargetNodeId, fromNodeId, onError, source, updateCode } = args;
+  const { adapter, dropTargetNodeId, fromNodeId, onError, selectedEdgeType, source, updateCode } =
+    args;
 
   try {
     if (dropTargetNodeId === fromNodeId) return;
@@ -52,9 +54,26 @@ export function handleDragRelease(args: HandleDragReleaseArgs): void {
       };
     }
 
-    const patches = adapter.buildPatch(source, op);
-    const next = applyPatches(source, patches);
-    updateCode(next);
+    const intermediate = applyPatches(source, adapter.buildPatch(source, op));
+
+    if (op.type === 'createEdge' && selectedEdgeType) {
+      const newIndex = adapter.extractIndex(intermediate);
+      const matchingEdges = newIndex.edges.filter(
+        (e) => e.fromId === op.fromId && e.toId === op.toId
+      );
+      if (matchingEdges.length > 0) {
+        const lastEdge = matchingEdges[matchingEdges.length - 1];
+        const typePatches = adapter.buildPatch(intermediate, {
+          edgeId: lastEdge.edgeId,
+          newType: selectedEdgeType,
+          type: 'changeEdgeType'
+        });
+        updateCode(applyPatches(intermediate, typePatches));
+        return;
+      }
+    }
+
+    updateCode(intermediate);
   } catch (err) {
     onError?.(err instanceof Error ? err : new Error(String(err)));
   }

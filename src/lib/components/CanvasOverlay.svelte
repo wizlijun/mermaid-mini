@@ -1,5 +1,6 @@
 <script lang="ts">
   import CanvasContextMenu from '$/components/CanvasContextMenu.svelte';
+  import DragTimeEdgeTypePicker from '$/components/DragTimeEdgeTypePicker.svelte';
   import EdgeFloatingMenu from '$/components/EdgeFloatingMenu.svelte';
   import EdgeTypePicker from '$/components/EdgeTypePicker.svelte';
   import InlineLabelEditor from '$/components/InlineLabelEditor.svelte';
@@ -371,6 +372,7 @@
         dropTargetNodeId,
         fromNodeId: drag.fromNodeId,
         onError: (err) => showPatchError(err),
+        selectedEdgeType: drag.selectedEdgeType ?? null,
         source,
         updateCode: onUpdateCode
       });
@@ -670,6 +672,15 @@
             ? '0'
             : '4 4'} />
       </svg>
+    {/if}
+
+    {#if drag && drag.hoveredNodeId && drag.hoveredNodeId !== drag.fromNodeId && adapter && adapter.getEdgeTypes().length > 1}
+      <DragTimeEdgeTypePicker
+        cursorX={drag.cursorX}
+        cursorY={drag.cursorY}
+        options={adapter.getEdgeTypes()}
+        selected={drag.selectedEdgeType}
+        onSelect={(key) => canvasEditStore.setDragSelectedEdgeType(key)} />
     {/if}
 
     {#if isEditingLabel && primarySelectionRect && primarySelection?.kind === 'node'}

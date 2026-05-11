@@ -5,7 +5,10 @@ import { c4Adapter } from './c4';
 import { classAdapter } from './class';
 import { erAdapter } from './er';
 import { flowchartAdapter } from './flowchart';
+import { ganttAdapter } from './gantt';
+import { gitGraphAdapter } from './gitGraph';
 import { ishikawaAdapter } from './ishikawa';
+import { kanbanAdapter } from './kanban';
 import { mindmapAdapter } from './mindmap';
 import { requirementAdapter } from './requirement';
 import { sankeyAdapter } from './sankey';
@@ -14,6 +17,7 @@ import { stateAdapter } from './state';
 import { timelineAdapter } from './timeline';
 import { treemapAdapter } from './treemap';
 import { treeViewAdapter } from './treeView';
+import { userJourneyAdapter } from './userJourney';
 
 const ADAPTERS = new Map<string, DiagramAdapter>([
   [architectureAdapter.diagramType, architectureAdapter],
@@ -22,7 +26,10 @@ const ADAPTERS = new Map<string, DiagramAdapter>([
   [classAdapter.diagramType, classAdapter],
   [erAdapter.diagramType, erAdapter],
   [flowchartAdapter.diagramType, flowchartAdapter],
+  [ganttAdapter.diagramType, ganttAdapter],
+  [gitGraphAdapter.diagramType, gitGraphAdapter],
   [ishikawaAdapter.diagramType, ishikawaAdapter],
+  [kanbanAdapter.diagramType, kanbanAdapter],
   [mindmapAdapter.diagramType, mindmapAdapter],
   [requirementAdapter.diagramType, requirementAdapter],
   [sankeyAdapter.diagramType, sankeyAdapter],
@@ -30,7 +37,8 @@ const ADAPTERS = new Map<string, DiagramAdapter>([
   [stateAdapter.diagramType, stateAdapter],
   [timelineAdapter.diagramType, timelineAdapter],
   [treeViewAdapter.diagramType, treeViewAdapter],
-  [treemapAdapter.diagramType, treemapAdapter]
+  [treemapAdapter.diagramType, treemapAdapter],
+  [userJourneyAdapter.diagramType, userJourneyAdapter]
 ]);
 
 export function getAdapterFor(diagramType: string): DiagramAdapter | undefined {
