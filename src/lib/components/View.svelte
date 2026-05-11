@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { State, ValidatedState } from '$/types';
   import { recordRenderTime, shouldRefreshView } from '$/util/autoSync';
+  import { getAdapterFor, type DiagramAdapter } from '$/util/canvasEdit';
   import { render as renderDiagram } from '$/util/mermaid';
   import { PanZoomState } from '$/util/panZoom';
-  import { inputStateStore, stateStore, updateCodeStore } from '$/util/state';
+  import { inputStateStore, stateStore, updateCode, updateCodeStore } from '$/util/state';
   import { saveStatistics } from '$/util/stats';
+  import CanvasOverlay from '$lib/components/CanvasOverlay.svelte';
   import FontAwesome, { mayContainFontAwesome } from '$lib/components/FontAwesome.svelte';
   import uniqueID from 'lodash-es/uniqueId';
   import type { MermaidConfig } from 'mermaid';
@@ -22,6 +24,9 @@
   let rough: boolean;
   let view: HTMLDivElement | undefined = $state();
   let error = $state(false);
+  let currentSvgRoot: SVGSVGElement | null = $state(null);
+  let currentAdapter: DiagramAdapter | null = $state(null);
+  let currentSource = $state('');
   let panZoom = true;
   let manualUpdate = true;
   let waitForFontAwesomeToLoad: FontAwesome['waitForFontAwesomeToLoad'] | undefined = $state();
@@ -45,6 +50,8 @@
     const startTime = Date.now();
     if (state.error !== undefined) {
       error = true;
+      currentSvgRoot = null;
+      currentAdapter = null;
       return;
     }
     error = false;
@@ -118,6 +125,9 @@
           if (state.panZoom) {
             handlePanZoom(state, graphDiv);
           }
+          currentSvgRoot = graphDiv;
+          currentAdapter = getAdapterFor(detectedDiagramType ?? '') ?? null;
+          currentSource = state.code;
         }
         if (view?.parentElement && scroll) {
           view.parentElement.scrollTop = scroll;
@@ -129,6 +139,8 @@
     } catch (error_) {
       console.error('view fail', error_);
       error = true;
+      currentSvgRoot = null;
+      currentAdapter = null;
     }
     const renderTime = Date.now() - startTime;
     saveStatistics({ code, diagramType, isRough: state.rough, renderTime });
@@ -153,8 +165,13 @@
 <div
   id="view"
   bind:this={view}
-  class={['h-full w-full', shouldShowGrid && `grid-bg-${$mode}`, error && 'opacity-50']}>
+  class={['relative h-full w-full', shouldShowGrid && `grid-bg-${$mode}`, error && 'opacity-50']}>
   <div id="container" bind:this={container} class="h-full overflow-auto"></div>
+  <CanvasOverlay
+    svgRoot={currentSvgRoot}
+    adapter={currentAdapter}
+    source={currentSource}
+    onUpdateCode={(next) => updateCode(next)} />
 </div>
 
 <style>
