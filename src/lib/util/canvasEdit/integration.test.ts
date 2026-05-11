@@ -50,7 +50,7 @@ describe('flowchart end-to-end op pipeline', () => {
 });
 
 describe('cross-adapter registry', () => {
-  it('exposes 19 adapter types', () => {
+  it('exposes 26 adapter types — full mermaid 11 coverage', () => {
     const types = listSupportedDiagramTypes();
     expect(types.sort()).toEqual([
       'architecture',
@@ -65,13 +65,20 @@ describe('cross-adapter registry', () => {
       'journey',
       'kanban',
       'mindmap',
+      'packet',
+      'pie',
+      'quadrantChart',
+      'radar',
       'requirement',
       'sankey',
       'sequenceDiagram',
       'stateDiagram',
       'timeline',
       'treeView',
-      'treemap'
+      'treemap',
+      'venn',
+      'wardley',
+      'xychart'
     ]);
   });
 });
