@@ -24,17 +24,23 @@ describe('adapter registry', () => {
     expect(getAdapterFor('gantt')).toBeUndefined();
   });
 
-  it('lists all 8 supported types', () => {
+  it('lists all 10 supported types', () => {
     const types = listSupportedDiagramTypes();
-    expect(types).toContain('flowchart-v2');
-    expect(types).toContain('classDiagram');
-    expect(types).toContain('stateDiagram');
-    expect(types).toContain('erDiagram');
-    expect(types).toContain('c4');
-    expect(types).toContain('architecture');
-    expect(types).toContain('block');
-    expect(types).toContain('requirement');
-    expect(types).toHaveLength(8);
+    for (const t of [
+      'architecture',
+      'block',
+      'c4',
+      'classDiagram',
+      'erDiagram',
+      'flowchart-v2',
+      'requirement',
+      'sankey',
+      'sequenceDiagram',
+      'stateDiagram'
+    ]) {
+      expect(types).toContain(t);
+    }
+    expect(types).toHaveLength(10);
   });
 
   it('returns c4 adapter for c4', () => {
@@ -51,5 +57,13 @@ describe('adapter registry', () => {
 
   it('returns requirement adapter for requirement', () => {
     expect(getAdapterFor('requirement')?.diagramType).toBe('requirement');
+  });
+
+  it('returns sequence adapter', () => {
+    expect(getAdapterFor('sequenceDiagram')?.diagramType).toBe('sequenceDiagram');
+  });
+
+  it('returns sankey adapter', () => {
+    expect(getAdapterFor('sankey')?.diagramType).toBe('sankey');
   });
 });

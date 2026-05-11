@@ -6,6 +6,8 @@ import { classAdapter } from './class';
 import { erAdapter } from './er';
 import { flowchartAdapter } from './flowchart';
 import { requirementAdapter } from './requirement';
+import { sankeyAdapter } from './sankey';
+import { sequenceAdapter } from './sequence';
 import { stateAdapter } from './state';
 
 const ADAPTERS = new Map<string, DiagramAdapter>([
@@ -16,6 +18,8 @@ const ADAPTERS = new Map<string, DiagramAdapter>([
   [erAdapter.diagramType, erAdapter],
   [flowchartAdapter.diagramType, flowchartAdapter],
   [requirementAdapter.diagramType, requirementAdapter],
+  [sankeyAdapter.diagramType, sankeyAdapter],
+  [sequenceAdapter.diagramType, sequenceAdapter],
   [stateAdapter.diagramType, stateAdapter]
 ]);
 
