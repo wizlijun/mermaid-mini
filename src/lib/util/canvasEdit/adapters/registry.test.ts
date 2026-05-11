@@ -24,17 +24,42 @@ describe('adapter registry', () => {
     expect(getAdapterFor('gantt')).toBeUndefined();
   });
 
-  it('lists all 8 supported types', () => {
+  it('lists all 13 supported types', () => {
     const types = listSupportedDiagramTypes();
-    expect(types).toContain('flowchart-v2');
-    expect(types).toContain('classDiagram');
-    expect(types).toContain('stateDiagram');
-    expect(types).toContain('erDiagram');
-    expect(types).toContain('c4');
-    expect(types).toContain('architecture');
-    expect(types).toContain('block');
-    expect(types).toContain('requirement');
-    expect(types).toHaveLength(8);
+    for (const t of [
+      'architecture',
+      'block',
+      'c4',
+      'classDiagram',
+      'erDiagram',
+      'flowchart-v2',
+      'ishikawa',
+      'mindmap',
+      'requirement',
+      'stateDiagram',
+      'timeline',
+      'treeView',
+      'treemap'
+    ]) {
+      expect(types).toContain(t);
+    }
+    expect(types).toHaveLength(13);
+  });
+
+  it('returns mindmap adapter', () => {
+    expect(getAdapterFor('mindmap')?.diagramType).toBe('mindmap');
+  });
+  it('returns timeline adapter', () => {
+    expect(getAdapterFor('timeline')?.diagramType).toBe('timeline');
+  });
+  it('returns treemap adapter', () => {
+    expect(getAdapterFor('treemap')?.diagramType).toBe('treemap');
+  });
+  it('returns treeView adapter', () => {
+    expect(getAdapterFor('treeView')?.diagramType).toBe('treeView');
+  });
+  it('returns ishikawa adapter', () => {
+    expect(getAdapterFor('ishikawa')?.diagramType).toBe('ishikawa');
   });
 
   it('returns c4 adapter for c4', () => {

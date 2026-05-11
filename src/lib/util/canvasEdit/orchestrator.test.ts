@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { handleDragRelease } from './orchestrator';
 import { flowchartAdapter } from './adapters/flowchart';
+import { mindmapAdapter } from './adapters/mindmap';
 
 describe('orchestrator.handleDragRelease — flowchart', () => {
   it('creates edge when dropped on another node', () => {
@@ -82,6 +83,21 @@ describe('orchestrator.handleDragRelease — flowchart', () => {
       dropTargetNodeId: 'A',
       fromNodeId: 'NOT_EXISTS',
       onError,
+      source: src,
+      updateCode
+    });
+    expect(updateCode).not.toHaveBeenCalled();
+  });
+});
+
+describe('orchestrator.handleDragRelease — tree-mode guard', () => {
+  it('rejects drag-to-existing-node for tree diagrams (canConnectArbitrary=false)', () => {
+    const src = 'mindmap\n  Root\n    A\n    B\n';
+    const updateCode = vi.fn();
+    handleDragRelease({
+      adapter: mindmapAdapter,
+      dropTargetNodeId: 'n3', // B
+      fromNodeId: 'n2', // A
       source: src,
       updateCode
     });
