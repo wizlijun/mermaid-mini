@@ -3,10 +3,10 @@ import { get } from 'svelte/store';
 import { createCanvasEditStore } from './canvasEditStore';
 
 describe('canvasEditStore', () => {
-  it('starts with editMode off and no selection', () => {
+  it('starts with editMode off and empty selection', () => {
     const store = createCanvasEditStore();
     expect(get(store).editMode).toBe(false);
-    expect(get(store).selection).toBeNull();
+    expect(get(store).selection).toEqual([]);
   });
 
   it('toggles editMode', () => {
@@ -20,22 +20,23 @@ describe('canvasEditStore', () => {
   it('selects a node and clears selection', () => {
     const store = createCanvasEditStore();
     store.selectNode('A');
-    expect(get(store).selection).toEqual({ id: 'A', kind: 'node' });
+    expect(get(store).selection[0]).toEqual({ id: 'A', kind: 'node' });
     store.clearSelection();
-    expect(get(store).selection).toBeNull();
+    expect(get(store).selection).toEqual([]);
   });
 
   it('selects an edge', () => {
     const store = createCanvasEditStore();
     store.selectEdge('A->B#0');
-    expect(get(store).selection).toEqual({ id: 'A->B#0', kind: 'edge' });
+    expect(get(store).selection[0]).toEqual({ id: 'A->B#0', kind: 'edge' });
   });
 
-  it('setting selection replaces previous selection', () => {
+  it('selectNode replaces previous selection (always single after call)', () => {
     const store = createCanvasEditStore();
     store.selectNode('A');
     store.selectNode('B');
-    expect(get(store).selection).toEqual({ id: 'B', kind: 'node' });
+    expect(get(store).selection).toHaveLength(1);
+    expect(get(store).selection[0]).toEqual({ id: 'B', kind: 'node' });
   });
 
   it('drag start/move/end transitions', () => {
@@ -54,7 +55,7 @@ describe('canvasEditStore', () => {
     store.selectNode('A');
     store.startDrag({ cursorX: 0, cursorY: 0, fromAnchorSide: 'right', fromNodeId: 'A' });
     store.toggleEditMode();
-    expect(get(store).selection).toBeNull();
+    expect(get(store).selection).toEqual([]);
     expect(get(store).drag).toBeNull();
     expect(get(store).editMode).toBe(false);
   });
@@ -66,7 +67,7 @@ describe('canvasEditStore', () => {
     store.startDrag({ cursorX: 0, cursorY: 0, fromAnchorSide: 'right', fromNodeId: 'A' });
     store.setEditMode(false);
     expect(get(store).editMode).toBe(false);
-    expect(get(store).selection).toBeNull();
+    expect(get(store).selection).toEqual([]);
     expect(get(store).drag).toBeNull();
   });
 
@@ -76,6 +77,54 @@ describe('canvasEditStore', () => {
     store.selectNode('A');
     store.setEditMode(true);
     expect(get(store).editMode).toBe(true);
-    expect(get(store).selection).toEqual({ id: 'A', kind: 'node' });
+    expect(get(store).selection[0]).toEqual({ id: 'A', kind: 'node' });
+  });
+
+  // Multi-select tests
+  describe('toggleInSelection', () => {
+    it('adds a new item when not present', () => {
+      const store = createCanvasEditStore();
+      store.toggleInSelection({ id: 'A', kind: 'node' });
+      expect(get(store).selection).toEqual([{ id: 'A', kind: 'node' }]);
+    });
+
+    it('removes an item that is already present', () => {
+      const store = createCanvasEditStore();
+      store.toggleInSelection({ id: 'A', kind: 'node' });
+      store.toggleInSelection({ id: 'A', kind: 'node' });
+      expect(get(store).selection).toEqual([]);
+    });
+
+    it('accumulates multiple items', () => {
+      const store = createCanvasEditStore();
+      store.toggleInSelection({ id: 'A', kind: 'node' });
+      store.toggleInSelection({ id: 'B', kind: 'node' });
+      expect(get(store).selection).toHaveLength(2);
+      expect(get(store).selection).toContainEqual({ id: 'A', kind: 'node' });
+      expect(get(store).selection).toContainEqual({ id: 'B', kind: 'node' });
+    });
+
+    it('removes only the matching item when multiple are selected', () => {
+      const store = createCanvasEditStore();
+      store.toggleInSelection({ id: 'A', kind: 'node' });
+      store.toggleInSelection({ id: 'B', kind: 'node' });
+      store.toggleInSelection({ id: 'A', kind: 'node' });
+      expect(get(store).selection).toEqual([{ id: 'B', kind: 'node' }]);
+    });
+
+    it('distinguishes node and edge items with the same id', () => {
+      const store = createCanvasEditStore();
+      store.toggleInSelection({ id: 'X', kind: 'node' });
+      store.toggleInSelection({ id: 'X', kind: 'edge' });
+      expect(get(store).selection).toHaveLength(2);
+    });
+  });
+
+  it('clearSelection sets to empty array', () => {
+    const store = createCanvasEditStore();
+    store.toggleInSelection({ id: 'A', kind: 'node' });
+    store.toggleInSelection({ id: 'B', kind: 'edge' });
+    store.clearSelection();
+    expect(get(store).selection).toEqual([]);
   });
 });

@@ -1,6 +1,12 @@
 import { writable, type Writable } from 'svelte/store';
 
-export type Selection = { id: string; kind: 'node' } | { id: string; kind: 'edge' } | null;
+export interface SelectionItem {
+  id: string;
+  kind: 'node' | 'edge';
+}
+
+/** @deprecated Use SelectionItem[] instead. Kept for type-level compat where null-checks are in flight. */
+export type Selection = SelectionItem | null;
 
 export type AnchorSide = 'top' | 'right' | 'bottom' | 'left';
 
@@ -17,7 +23,7 @@ export type DragState = DragInfo | null;
 export interface CanvasEditState {
   drag: DragState;
   editMode: boolean;
-  selection: Selection;
+  selection: SelectionItem[];
 }
 
 export type CanvasEditStore = Writable<CanvasEditState> & {
@@ -34,13 +40,14 @@ export type CanvasEditStore = Writable<CanvasEditState> & {
     fromNodeId: string;
   }): void;
   toggleEditMode(): void;
+  toggleInSelection(item: SelectionItem): void;
   updateDragCursor(x: number, y: number): void;
 };
 
 const initialState: CanvasEditState = {
   drag: null,
   editMode: false,
-  selection: null
+  selection: []
 };
 
 export function createCanvasEditStore(): CanvasEditStore {
@@ -48,16 +55,16 @@ export function createCanvasEditStore(): CanvasEditStore {
   const { update, set, subscribe } = store;
   return {
     clearSelection() {
-      update((s) => ({ ...s, selection: null }));
+      update((s) => ({ ...s, selection: [] }));
     },
     endDrag() {
       update((s) => ({ ...s, drag: null }));
     },
     selectEdge(id) {
-      update((s) => ({ ...s, selection: { id, kind: 'edge' } }));
+      update((s) => ({ ...s, selection: [{ id, kind: 'edge' }] }));
     },
     selectNode(id) {
-      update((s) => ({ ...s, selection: { id, kind: 'node' } }));
+      update((s) => ({ ...s, selection: [{ id, kind: 'node' }] }));
     },
     set,
     setDragHoveredNode(id) {
@@ -65,7 +72,7 @@ export function createCanvasEditStore(): CanvasEditStore {
     },
     setEditMode(on) {
       update((s) =>
-        on ? { ...s, editMode: true } : { drag: null, editMode: false, selection: null }
+        on ? { ...s, editMode: true } : { drag: null, editMode: false, selection: [] }
       );
     },
     startDrag(init) {
@@ -74,8 +81,17 @@ export function createCanvasEditStore(): CanvasEditStore {
     subscribe,
     toggleEditMode() {
       update((s) =>
-        s.editMode ? { drag: null, editMode: false, selection: null } : { ...s, editMode: true }
+        s.editMode ? { drag: null, editMode: false, selection: [] } : { ...s, editMode: true }
       );
+    },
+    toggleInSelection(item) {
+      update((s) => {
+        const exists = s.selection.some((i) => i.id === item.id && i.kind === item.kind);
+        const selection = exists
+          ? s.selection.filter((i) => !(i.id === item.id && i.kind === item.kind))
+          : [...s.selection, item];
+        return { ...s, selection };
+      });
     },
     update,
     updateDragCursor(x, y) {

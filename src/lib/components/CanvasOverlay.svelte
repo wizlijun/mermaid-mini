@@ -62,7 +62,10 @@
   let contextMenu: { items: ContextMenuItem[]; x: number; y: number } | null = $state(null);
   let edgeMidpoint: { x: number; y: number } | null = $state(null);
   let errorModalSource: string | null = $state(null);
-  let selectionRect: ViewportRect | null = $state(null);
+  let selectionRects: ViewportRect[] = $state([]);
+
+  // Primary selection item (first in array) — used for single-item UI like floating menus.
+  let primarySelection = $derived($canvasEditStore.selection[0] ?? null);
 
   function recomputeAnchors() {
     if (!svgRoot) {
@@ -97,37 +100,46 @@
 
   function recomputeSelectionRect() {
     const sel = $canvasEditStore.selection;
-    if (!sel || !svgRoot) {
-      selectionRect = null;
+    if (sel.length === 0 || !svgRoot) {
+      selectionRects = [];
       edgeMidpoint = null;
       return;
     }
-    if (sel.kind === 'node') {
-      for (const nodeEl of findNodeElements(svgRoot)) {
-        if (extractNodeIdFromSvgElement(nodeEl) === sel.id) {
-          selectionRect = getNodeBoundingRect(nodeEl);
-          edgeMidpoint = null;
-          return;
+
+    const rects: ViewportRect[] = [];
+    let newEdgeMidpoint: { x: number; y: number } | null = null;
+
+    for (const item of sel) {
+      if (item.kind === 'node') {
+        for (const nodeEl of findNodeElements(svgRoot)) {
+          if (extractNodeIdFromSvgElement(nodeEl) === item.id) {
+            rects.push(getNodeBoundingRect(nodeEl));
+            break;
+          }
         }
-      }
-    } else {
-      // Mermaid 11 flowcharts emit edges as bare <path class="flowchart-link">,
-      // not wrapped in <g class="edgePath">. Check both so other diagram
-      // types (which may still wrap) keep working.
-      const candidates = [
-        ...svgRoot.querySelectorAll<SVGGElement>('g.edgePath'),
-        ...svgRoot.querySelectorAll<SVGPathElement>('path.flowchart-link')
-      ];
-      for (const edgeEl of candidates) {
-        if (extractEdgeIdFromSvgElement(edgeEl) === sel.id) {
-          selectionRect = getEdgeBoundingRect(edgeEl as SVGGElement);
-          edgeMidpoint = getEdgeMidpoint(edgeEl as SVGGElement);
-          return;
+      } else {
+        // Mermaid 11 flowcharts emit edges as bare <path class="flowchart-link">,
+        // not wrapped in <g class="edgePath">. Check both so other diagram
+        // types (which may still wrap) keep working.
+        const candidates = [
+          ...svgRoot.querySelectorAll<SVGGElement>('g.edgePath'),
+          ...svgRoot.querySelectorAll<SVGPathElement>('path.flowchart-link')
+        ];
+        for (const edgeEl of candidates) {
+          if (extractEdgeIdFromSvgElement(edgeEl) === item.id) {
+            rects.push(getEdgeBoundingRect(edgeEl as SVGGElement));
+            // Only expose midpoint for single-edge selection so floating menu positions correctly.
+            if (sel.length === 1) {
+              newEdgeMidpoint = getEdgeMidpoint(edgeEl as SVGGElement);
+            }
+            break;
+          }
         }
       }
     }
-    selectionRect = null;
-    edgeMidpoint = null;
+
+    selectionRects = rects;
+    edgeMidpoint = newEdgeMidpoint;
   }
 
   function showPatchError(err: Error, attemptedSource?: string) {
@@ -195,12 +207,20 @@
     }
     const target = findNodeIdAtPoint(svgRoot, mouseEvent.clientX, mouseEvent.clientY);
     if (target) {
-      canvasEditStore.selectNode(target);
+      if (mouseEvent.shiftKey) {
+        canvasEditStore.toggleInSelection({ id: target, kind: 'node' });
+      } else {
+        canvasEditStore.selectNode(target);
+      }
       return;
     }
     const edgeId = findEdgeIdAtPoint(svgRoot, mouseEvent.clientX, mouseEvent.clientY);
     if (edgeId) {
-      canvasEditStore.selectEdge(edgeId);
+      if (mouseEvent.shiftKey) {
+        canvasEditStore.toggleInSelection({ id: edgeId, kind: 'edge' });
+      } else {
+        canvasEditStore.selectEdge(edgeId);
+      }
       return;
     }
     canvasEditStore.clearSelection();
@@ -391,12 +411,12 @@
         return;
       }
       const sel = $canvasEditStore.selection;
-      if (!sel) return;
+      if (sel.length === 0) return;
 
       if (event.key === 'Delete' || event.key === 'Backspace') {
         event.preventDefault();
         handleDeleteSelection();
-      } else if (event.key === 'F2' && sel.kind === 'node') {
+      } else if (event.key === 'F2' && primarySelection?.kind === 'node') {
         event.preventDefault();
         handleEditLabel();
       } else if (event.key === 'Escape') {
@@ -421,14 +441,13 @@
 
   function handleEditLabel() {
     if (!adapter || !svgRoot) return;
-    const sel = $canvasEditStore.selection;
-    if (!sel || sel.kind !== 'node') return;
+    if (!primarySelection || primarySelection.kind !== 'node') return;
     const index = adapter.extractIndex(source);
-    const node = index.nodes.get(sel.id);
+    const node = index.nodes.get(primarySelection.id);
     if (!node) return;
     editingLabelInitial = node.label;
     currentLabelValue = node.label;
-    editingLabelNodeId = sel.id;
+    editingLabelNodeId = primarySelection.id;
     isEditingLabel = true;
   }
 
@@ -462,10 +481,17 @@
   // the patch correctly goes to the previous node/edge even after selection moved.
   $effect(() => {
     const sel = $canvasEditStore.selection;
-    if (isEditingLabel && (!sel || sel.kind !== 'node' || sel.id !== editingLabelNodeId)) {
+    const selPrimary = sel[0] ?? null;
+    if (
+      isEditingLabel &&
+      (!selPrimary || selPrimary.kind !== 'node' || selPrimary.id !== editingLabelNodeId)
+    ) {
       commitLabel(currentLabelValue);
     }
-    if (isEditingEdgeLabel && (!sel || sel.kind !== 'edge' || sel.id !== editingEdgeId)) {
+    if (
+      isEditingEdgeLabel &&
+      (!selPrimary || selPrimary.kind !== 'edge' || selPrimary.id !== editingEdgeId)
+    ) {
       commitEdgeLabel(currentEdgeLabelValue);
     }
   });
@@ -477,12 +503,11 @@
   function selectShape(shapeKey: string) {
     shapePickerAnchor = null;
     if (!adapter) return;
-    const sel = $canvasEditStore.selection;
-    if (!sel || sel.kind !== 'node') return;
+    if (!primarySelection || primarySelection.kind !== 'node') return;
     try {
       const patches = adapter.buildPatch(source, {
         newShape: shapeKey,
-        nodeId: sel.id,
+        nodeId: primarySelection.id,
         type: 'changeShape'
       });
       const next = applyPatches(source, patches);
@@ -494,12 +519,11 @@
 
   function handleAddChild() {
     if (!adapter || !svgRoot) return;
-    const sel = $canvasEditStore.selection;
-    if (!sel || sel.kind !== 'node') return;
+    if (!primarySelection || primarySelection.kind !== 'node') return;
     handleDragRelease({
       adapter,
       dropTargetNodeId: null,
-      fromNodeId: sel.id,
+      fromNodeId: primarySelection.id,
       onError: (err) => showPatchError(err),
       source,
       updateCode: onUpdateCode
@@ -509,15 +533,18 @@
   function handleDeleteSelection() {
     if (!adapter) return;
     const sel = $canvasEditStore.selection;
-    if (!sel) return;
+    if (sel.length === 0) return;
     try {
-      const op =
-        sel.kind === 'node'
-          ? { nodeId: sel.id, type: 'deleteNode' as const }
-          : { edgeId: sel.id, type: 'deleteEdge' as const };
-      const patches = adapter.buildPatch(source, op);
-      const next = applyPatches(source, patches);
-      onUpdateCode(next);
+      let working = source;
+      for (const item of sel) {
+        const op =
+          item.kind === 'node'
+            ? { nodeId: item.id, type: 'deleteNode' as const }
+            : { edgeId: item.id, type: 'deleteEdge' as const };
+        const patches = adapter.buildPatch(working, op);
+        working = applyPatches(working, patches);
+      }
+      onUpdateCode(working);
       canvasEditStore.clearSelection();
     } catch (err) {
       showPatchError(err instanceof Error ? err : new Error(String(err)));
@@ -526,13 +553,13 @@
 
   function handleEditEdgeLabel() {
     if (!adapter) return;
-    const sel = $canvasEditStore.selection;
-    if (!sel || sel.kind !== 'edge') return;
+    if (!primarySelection || primarySelection.kind !== 'edge') return;
+    const edgeSel = primarySelection;
     const index = adapter.extractIndex(source);
-    const edge = index.edges.find((e) => e.edgeId === sel.id);
+    const edge = index.edges.find((e) => e.edgeId === edgeSel.id);
     if (!edge) return;
     currentEdgeLabelValue = edge.label ?? '';
-    editingEdgeId = sel.id;
+    editingEdgeId = edgeSel.id;
     isEditingEdgeLabel = true;
   }
 
@@ -563,11 +590,10 @@
   function selectArrow(typeKey: string) {
     arrowPickerAnchor = null;
     if (!adapter) return;
-    const sel = $canvasEditStore.selection;
-    if (!sel || sel.kind !== 'edge') return;
+    if (!primarySelection || primarySelection.kind !== 'edge') return;
     try {
       const patches = adapter.buildPatch(source, {
-        edgeId: sel.id,
+        edgeId: primarySelection.id,
         newType: typeKey,
         type: 'changeEdgeType'
       });
@@ -587,6 +613,9 @@
   }
 
   let ghostFrom = $derived(ghostLineFromAnchor());
+
+  // Convenience: first selection rect for single-selection floating menu positioning.
+  let primarySelectionRect = $derived(selectionRects[0] ?? null);
 </script>
 
 {#if editMode}
@@ -603,24 +632,24 @@
       {/each}
     {/each}
 
-    {#if selectionRect}
+    {#each selectionRects as rect, i (i)}
       <div
         class="pointer-events-none fixed rounded-md border-2 border-dashed border-blue-500"
-        style="left:{selectionRect.left - 4}px;top:{selectionRect.top -
-          4}px;width:{selectionRect.width + 8}px;height:{selectionRect.height + 8}px">
+        style="left:{rect.left - 4}px;top:{rect.top - 4}px;width:{rect.width +
+          8}px;height:{rect.height + 8}px">
       </div>
-    {/if}
+    {/each}
 
-    {#if selectionRect && $canvasEditStore.selection?.kind === 'node'}
+    {#if primarySelectionRect && $canvasEditStore.selection.length === 1 && primarySelection?.kind === 'node'}
       <NodeFloatingMenu
-        nodeRect={selectionRect}
+        nodeRect={primarySelectionRect}
         onAddChild={handleAddChild}
         onDelete={handleDeleteSelection}
         onEdit={handleEditLabel}
         onShape={handleShapePicker} />
     {/if}
 
-    {#if edgeMidpoint && $canvasEditStore.selection?.kind === 'edge'}
+    {#if edgeMidpoint && $canvasEditStore.selection.length === 1 && primarySelection?.kind === 'edge'}
       <EdgeFloatingMenu
         midpoint={edgeMidpoint}
         onArrow={handleArrowPicker}
@@ -643,10 +672,10 @@
       </svg>
     {/if}
 
-    {#if isEditingLabel && selectionRect && $canvasEditStore.selection?.kind === 'node'}
+    {#if isEditingLabel && primarySelectionRect && primarySelection?.kind === 'node'}
       <InlineLabelEditor
         initialLabel={editingLabelInitial}
-        nodeRect={selectionRect}
+        nodeRect={primarySelectionRect}
         onCancel={cancelLabelEdit}
         onSubmit={commitLabel}
         bind:value={currentLabelValue} />

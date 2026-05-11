@@ -7,7 +7,8 @@ export {
   type CanvasEditStore,
   type DragInfo,
   type DragState,
-  type Selection
+  type Selection,
+  type SelectionItem
 } from './canvasEditStore';
 export { handleDragRelease, type HandleDragReleaseArgs } from './orchestrator';
 export { applyPatches } from './sourcePatch';
