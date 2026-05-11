@@ -1,14 +1,19 @@
 <script lang="ts">
   import {
     canvasEditStore,
+    extractEdgeIdFromSvgElement,
     extractNodeIdFromSvgElement,
+    findEdgeIdAtPoint,
     findNodeElements,
     findNodeIdAtPoint,
+    getEdgeBoundingRect,
     getNodeAnchors,
+    getNodeBoundingRect,
     handleDragRelease,
     type AnchorPosition,
     type AnchorSide,
-    type DiagramAdapter
+    type DiagramAdapter,
+    type ViewportRect
   } from '$/util/canvasEdit';
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import { onDestroy } from 'svelte';
@@ -30,6 +35,7 @@
   let drag = $derived($canvasEditStore.drag);
   let intervalId: number | null = null;
   let mutationObs: MutationObserver | null = null;
+  let selectionRect: ViewportRect | null = $state(null);
 
   function recomputeAnchors() {
     if (!svgRoot) {
@@ -62,20 +68,73 @@
     return true;
   }
 
+  function recomputeSelectionRect() {
+    const sel = $canvasEditStore.selection;
+    if (!sel || !svgRoot) {
+      selectionRect = null;
+      return;
+    }
+    if (sel.kind === 'node') {
+      for (const nodeEl of findNodeElements(svgRoot)) {
+        if (extractNodeIdFromSvgElement(nodeEl) === sel.id) {
+          selectionRect = getNodeBoundingRect(nodeEl);
+          return;
+        }
+      }
+    } else {
+      for (const edgeEl of svgRoot.querySelectorAll<SVGGElement>('g.edgePath')) {
+        if (extractEdgeIdFromSvgElement(edgeEl) === sel.id) {
+          selectionRect = getEdgeBoundingRect(edgeEl);
+          return;
+        }
+      }
+    }
+    selectionRect = null;
+  }
+
+  function onCanvasClick(event: MouseEvent | Event) {
+    const mouseEvent = event as MouseEvent;
+    if (!editMode || !svgRoot) return;
+    // Ignore clicks that originated on anchor buttons (they have their own logic).
+    if ((mouseEvent.target as HTMLElement | null)?.closest?.('button[aria-label^="Drag from"]')) {
+      return;
+    }
+    const target = findNodeIdAtPoint(svgRoot, mouseEvent.clientX, mouseEvent.clientY);
+    if (target) {
+      canvasEditStore.selectNode(target);
+      return;
+    }
+    const edgeId = findEdgeIdAtPoint(svgRoot, mouseEvent.clientX, mouseEvent.clientY);
+    if (edgeId) {
+      canvasEditStore.selectEdge(edgeId);
+      return;
+    }
+    canvasEditStore.clearSelection();
+  }
+
   $effect(() => {
     if (!editMode || !svgRoot) return;
     recomputeAnchors();
-    // Watch SVG transform changes (pan/zoom) via MutationObserver.
-    mutationObs = new MutationObserver(() => recomputeAnchors());
+    recomputeSelectionRect();
+    mutationObs = new MutationObserver(() => {
+      recomputeAnchors();
+      recomputeSelectionRect();
+    });
     mutationObs.observe(svgRoot, {
       attributeFilter: ['transform'],
       attributes: true,
       subtree: true
     });
-    // Fallback periodic refresh (catches scroll, resize, font-loading reflow).
-    intervalId = window.setInterval(recomputeAnchors, 200);
-    const onResize = () => recomputeAnchors();
+    intervalId = window.setInterval(() => {
+      recomputeAnchors();
+      recomputeSelectionRect();
+    }, 200);
+    const onResize = () => {
+      recomputeAnchors();
+      recomputeSelectionRect();
+    };
     window.addEventListener('resize', onResize);
+    svgRoot.addEventListener('click', onCanvasClick);
     return () => {
       mutationObs?.disconnect();
       mutationObs = null;
@@ -84,7 +143,16 @@
         intervalId = null;
       }
       window.removeEventListener('resize', onResize);
+      svgRoot?.removeEventListener('click', onCanvasClick);
     };
+  });
+
+  $effect(() => {
+    // Subscribe to selection changes so we recompute when it changes
+    // (the store is reactive in component context).
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    $canvasEditStore.selection;
+    recomputeSelectionRect();
   });
 
   onDestroy(() => {
@@ -175,6 +243,14 @@
         </button>
       {/each}
     {/each}
+
+    {#if selectionRect}
+      <div
+        class="pointer-events-none fixed rounded-md border-2 border-dashed border-blue-500"
+        style="left:{selectionRect.left - 4}px;top:{selectionRect.top -
+          4}px;width:{selectionRect.width + 8}px;height:{selectionRect.height + 8}px">
+      </div>
+    {/if}
 
     {#if drag && ghostFrom}
       <svg class="pointer-events-none absolute inset-0 h-full w-full" style="overflow:visible">
