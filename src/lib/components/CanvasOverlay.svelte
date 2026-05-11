@@ -4,7 +4,9 @@
   import EdgeTypePicker from '$/components/EdgeTypePicker.svelte';
   import InlineLabelEditor from '$/components/InlineLabelEditor.svelte';
   import NodeFloatingMenu from '$/components/NodeFloatingMenu.svelte';
+  import PatchErrorModal from '$/components/PatchErrorModal.svelte';
   import ShapePicker from '$/components/ShapePicker.svelte';
+  import { toast } from 'svelte-sonner';
   import {
     applyPatches,
     canvasEditStore,
@@ -58,6 +60,7 @@
   let touchStartPoint: { x: number; y: number } | null = null;
   let contextMenu: { items: ContextMenuItem[]; x: number; y: number } | null = $state(null);
   let edgeMidpoint: { x: number; y: number } | null = $state(null);
+  let errorModalSource: string | null = $state(null);
   let selectionRect: ViewportRect | null = $state(null);
 
   function recomputeAnchors() {
@@ -117,6 +120,14 @@
     }
     selectionRect = null;
     edgeMidpoint = null;
+  }
+
+  function showPatchError(err: Error, attemptedSource?: string) {
+    console.error('[canvasEdit]', err);
+    toast.error(`Canvas edit failed: ${err.message}`);
+    if (attemptedSource !== undefined) {
+      errorModalSource = attemptedSource;
+    }
   }
 
   function onCanvasDblClick(event: MouseEvent | Event) {
@@ -322,7 +333,7 @@
         adapter,
         dropTargetNodeId,
         fromNodeId: drag.fromNodeId,
-        onError: (err) => console.error('[canvasEdit] drag release failed:', err),
+        onError: (err) => showPatchError(err),
         source,
         updateCode: onUpdateCode
       });
@@ -416,9 +427,10 @@
           nodeId: targetId,
           type: 'renameLabel'
         });
-        onUpdateCode(applyPatches(source, patches));
+        const next = applyPatches(source, patches);
+        onUpdateCode(next);
       } catch (err) {
-        console.error('[canvasEdit] renameLabel failed:', err);
+        showPatchError(err instanceof Error ? err : new Error(String(err)));
       }
     }
   }
@@ -456,9 +468,10 @@
         nodeId: sel.id,
         type: 'changeShape'
       });
-      onUpdateCode(applyPatches(source, patches));
+      const next = applyPatches(source, patches);
+      onUpdateCode(next);
     } catch (err) {
-      console.error('[canvasEdit] changeShape failed:', err);
+      showPatchError(err instanceof Error ? err : new Error(String(err)));
     }
   }
 
@@ -470,7 +483,7 @@
       adapter,
       dropTargetNodeId: null,
       fromNodeId: sel.id,
-      onError: (err) => console.error('[canvasEdit]', err),
+      onError: (err) => showPatchError(err),
       source,
       updateCode: onUpdateCode
     });
@@ -486,10 +499,11 @@
           ? { nodeId: sel.id, type: 'deleteNode' as const }
           : { edgeId: sel.id, type: 'deleteEdge' as const };
       const patches = adapter.buildPatch(source, op);
-      onUpdateCode(applyPatches(source, patches));
+      const next = applyPatches(source, patches);
+      onUpdateCode(next);
       canvasEditStore.clearSelection();
     } catch (err) {
-      console.error('[canvasEdit] delete failed:', err);
+      showPatchError(err instanceof Error ? err : new Error(String(err)));
     }
   }
 
@@ -517,9 +531,10 @@
           label: newLabel,
           type: 'addEdgeLabel'
         });
-        onUpdateCode(applyPatches(source, patches));
+        const next = applyPatches(source, patches);
+        onUpdateCode(next);
       } catch (err) {
-        console.error('[canvasEdit] addEdgeLabel failed:', err);
+        showPatchError(err instanceof Error ? err : new Error(String(err)));
       }
     }
   }
@@ -539,9 +554,10 @@
         newType: typeKey,
         type: 'changeEdgeType'
       });
-      onUpdateCode(applyPatches(source, patches));
+      const next = applyPatches(source, patches);
+      onUpdateCode(next);
     } catch (err) {
-      console.error('[canvasEdit] changeEdgeType failed:', err);
+      showPatchError(err instanceof Error ? err : new Error(String(err)));
     }
   }
 
@@ -666,4 +682,8 @@
       x={contextMenu.x}
       y={contextMenu.y} />
   {/if}
+{/if}
+
+{#if errorModalSource !== null}
+  <PatchErrorModal sourceCode={errorModalSource} onClose={() => (errorModalSource = null)} />
 {/if}
