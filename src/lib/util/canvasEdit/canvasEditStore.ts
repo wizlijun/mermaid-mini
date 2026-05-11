@@ -1,0 +1,81 @@
+import { writable, type Writable } from 'svelte/store';
+
+export type Selection = { id: string; kind: 'node' } | { id: string; kind: 'edge' } | null;
+
+export type AnchorSide = 'top' | 'right' | 'bottom' | 'left';
+
+export interface DragInfo {
+  cursorX: number;
+  cursorY: number;
+  fromAnchorSide: AnchorSide;
+  fromNodeId: string;
+  hoveredNodeId: string | null;
+}
+
+export type DragState = DragInfo | null;
+
+export interface CanvasEditState {
+  drag: DragState;
+  editMode: boolean;
+  selection: Selection;
+}
+
+export type CanvasEditStore = Writable<CanvasEditState> & {
+  clearSelection(): void;
+  endDrag(): void;
+  selectEdge(id: string): void;
+  selectNode(id: string): void;
+  setDragHoveredNode(id: string | null): void;
+  startDrag(init: {
+    cursorX: number;
+    cursorY: number;
+    fromAnchorSide: AnchorSide;
+    fromNodeId: string;
+  }): void;
+  toggleEditMode(): void;
+  updateDragCursor(x: number, y: number): void;
+};
+
+const initialState: CanvasEditState = {
+  drag: null,
+  editMode: false,
+  selection: null
+};
+
+export function createCanvasEditStore(): CanvasEditStore {
+  const store = writable<CanvasEditState>(initialState);
+  const { update, set, subscribe } = store;
+  return {
+    clearSelection() {
+      update((s) => ({ ...s, selection: null }));
+    },
+    endDrag() {
+      update((s) => ({ ...s, drag: null }));
+    },
+    selectEdge(id) {
+      update((s) => ({ ...s, selection: { id, kind: 'edge' } }));
+    },
+    selectNode(id) {
+      update((s) => ({ ...s, selection: { id, kind: 'node' } }));
+    },
+    set,
+    setDragHoveredNode(id) {
+      update((s) => (s.drag ? { ...s, drag: { ...s.drag, hoveredNodeId: id } } : s));
+    },
+    startDrag(init) {
+      update((s) => ({ ...s, drag: { ...init, hoveredNodeId: null } }));
+    },
+    subscribe,
+    toggleEditMode() {
+      update((s) =>
+        s.editMode ? { drag: null, editMode: false, selection: null } : { ...s, editMode: true }
+      );
+    },
+    update,
+    updateDragCursor(x, y) {
+      update((s) => (s.drag ? { ...s, drag: { ...s.drag, cursorX: x, cursorY: y } } : s));
+    }
+  };
+}
+
+export const canvasEditStore = createCanvasEditStore();
