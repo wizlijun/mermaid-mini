@@ -14,12 +14,16 @@ function toOffset(source: string, line: number, col: number): number {
   return offset + col;
 }
 
+function comparePosition(aLine: number, aCol: number, bLine: number, bCol: number): number {
+  if (aLine !== bLine) return aLine - bLine;
+  return aCol - bCol;
+}
+
 function rangesOverlap(a: SourceRange, b: SourceRange): boolean {
-  const aStart = a.startLine * 1e6 + a.startCol;
-  const aEnd = a.endLine * 1e6 + a.endCol;
-  const bStart = b.startLine * 1e6 + b.startCol;
-  const bEnd = b.endLine * 1e6 + b.endCol;
-  return aStart < bEnd && bStart < aEnd;
+  // Two ranges overlap iff aStart < bEnd AND bStart < aEnd (lexicographic on line, col).
+  const aStartBeforeBEnd = comparePosition(a.startLine, a.startCol, b.endLine, b.endCol) < 0;
+  const bStartBeforeAEnd = comparePosition(b.startLine, b.startCol, a.endLine, a.endCol) < 0;
+  return aStartBeforeBEnd && bStartBeforeAEnd;
 }
 
 export function applyPatches(source: string, patches: readonly SourcePatch[]): string {
