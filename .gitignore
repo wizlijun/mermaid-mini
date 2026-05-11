@@ -5,6 +5,7 @@
 /.svelte-kit
 /build
 /coverage
+/dist
 /docs
 /functions
 /node_modules

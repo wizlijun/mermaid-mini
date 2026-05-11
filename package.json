@@ -1,19 +1,53 @@
 {
-  "name": "mermaid-live-editor",
-  "version": "2.0.67",
+  "name": "mermaid-mini",
+  "version": "11.14.0-mdeditor.0",
   "type": "module",
   "license": "MIT",
+  "description": "Mermaid Live Editor + canvas-edit module — fork adding drag/click editing for 26 diagram types",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wizlijun/mermaid-mini"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "svelte": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./canvasEdit": {
+      "types": "./dist/util/canvasEdit/index.d.ts",
+      "svelte": "./dist/util/canvasEdit/index.js",
+      "default": "./dist/util/canvasEdit/index.js"
+    },
+    "./components": {
+      "types": "./dist/components/index.d.ts",
+      "svelte": "./dist/components/index.js",
+      "default": "./dist/components/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "svelte": "./dist/index.js",
+  "peerDependencies": {
+    "mermaid": "^11.0.0",
+    "svelte": "^5.0.0"
+  },
   "scripts": {
     "dev": "vite dev",
     "dev:force": "MERMAID_LOCAL=true pnpm dev --force",
     "dev:test": "pnpm dev",
     "build": "vite build",
+    "package": "svelte-kit sync && svelte-package && node scripts/clean-package.mjs",
+    "prepublishOnly": "pnpm package",
+    "prepare": "(husky install || true) && svelte-kit sync && (git config blame.ignoreRevsFile .git-blame-ignore-revs || true) && pnpm package",
     "preview": "vite preview",
     "lint": "prettier --check --cache . && eslint .",
     "lint:fix": "prettier --write --cache . && eslint --fix .",
     "format": "prettier --write --cache .",
     "pre-commit": "lint-staged",
-    "postinstall": "husky install && svelte-kit sync && (git config blame.ignoreRevsFile .git-blame-ignore-revs || true)",
     "test:unit": "vitest",
     "test:unit:ui": "vitest --ui",
     "test:unit:coverage": "vitest run --coverage",
@@ -34,6 +68,7 @@
     "@playwright/test": "^1.52.0",
     "@sveltejs/adapter-static": "^3.0.9",
     "@sveltejs/kit": "^2.37.0",
+    "@sveltejs/package": "^2.5.7",
     "@sveltejs/vite-plugin-svelte": "^6.1.3",
     "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.1.18",
