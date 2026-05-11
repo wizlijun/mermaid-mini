@@ -10,6 +10,10 @@ import { gitGraphAdapter } from './gitGraph';
 import { ishikawaAdapter } from './ishikawa';
 import { kanbanAdapter } from './kanban';
 import { mindmapAdapter } from './mindmap';
+import { packetAdapter } from './packet';
+import { pieAdapter } from './pie';
+import { quadrantChartAdapter } from './quadrantChart';
+import { radarAdapter } from './radar';
 import { requirementAdapter } from './requirement';
 import { sankeyAdapter } from './sankey';
 import { sequenceAdapter } from './sequence';
@@ -18,6 +22,9 @@ import { timelineAdapter } from './timeline';
 import { treemapAdapter } from './treemap';
 import { treeViewAdapter } from './treeView';
 import { userJourneyAdapter } from './userJourney';
+import { vennAdapter } from './venn';
+import { wardleyAdapter } from './wardley';
+import { xychartAdapter } from './xychart';
 
 const ADAPTERS = new Map<string, DiagramAdapter>([
   [architectureAdapter.diagramType, architectureAdapter],
@@ -31,6 +38,10 @@ const ADAPTERS = new Map<string, DiagramAdapter>([
   [ishikawaAdapter.diagramType, ishikawaAdapter],
   [kanbanAdapter.diagramType, kanbanAdapter],
   [mindmapAdapter.diagramType, mindmapAdapter],
+  [packetAdapter.diagramType, packetAdapter],
+  [pieAdapter.diagramType, pieAdapter],
+  [quadrantChartAdapter.diagramType, quadrantChartAdapter],
+  [radarAdapter.diagramType, radarAdapter],
   [requirementAdapter.diagramType, requirementAdapter],
   [sankeyAdapter.diagramType, sankeyAdapter],
   [sequenceAdapter.diagramType, sequenceAdapter],
@@ -38,7 +49,10 @@ const ADAPTERS = new Map<string, DiagramAdapter>([
   [timelineAdapter.diagramType, timelineAdapter],
   [treeViewAdapter.diagramType, treeViewAdapter],
   [treemapAdapter.diagramType, treemapAdapter],
-  [userJourneyAdapter.diagramType, userJourneyAdapter]
+  [userJourneyAdapter.diagramType, userJourneyAdapter],
+  [vennAdapter.diagramType, vennAdapter],
+  [wardleyAdapter.diagramType, wardleyAdapter],
+  [xychartAdapter.diagramType, xychartAdapter]
 ]);
 
 export function getAdapterFor(diagramType: string): DiagramAdapter | undefined {

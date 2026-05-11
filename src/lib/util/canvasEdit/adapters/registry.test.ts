@@ -19,12 +19,11 @@ describe('adapter registry', () => {
     expect(getAdapterFor('erDiagram')?.diagramType).toBe('erDiagram');
   });
 
-  it('returns undefined for unsupported types', () => {
-    expect(getAdapterFor('pie')).toBeUndefined();
-    expect(getAdapterFor('xychart')).toBeUndefined();
+  it('returns undefined for genuinely unsupported types', () => {
+    expect(getAdapterFor('nonExistentDiagramType')).toBeUndefined();
   });
 
-  it('lists all 19 supported types', () => {
+  it('lists all 26 supported types', () => {
     const types = listSupportedDiagramTypes();
     for (const t of [
       'architecture',
@@ -39,17 +38,46 @@ describe('adapter registry', () => {
       'journey',
       'kanban',
       'mindmap',
+      'packet',
+      'pie',
+      'quadrantChart',
+      'radar',
       'requirement',
       'sankey',
       'sequenceDiagram',
       'stateDiagram',
       'timeline',
       'treeView',
-      'treemap'
+      'treemap',
+      'venn',
+      'wardley',
+      'xychart'
     ]) {
       expect(types).toContain(t);
     }
-    expect(types).toHaveLength(19);
+    expect(types).toHaveLength(26);
+  });
+
+  it('returns pie adapter', () => {
+    expect(getAdapterFor('pie')?.diagramType).toBe('pie');
+  });
+  it('returns radar adapter', () => {
+    expect(getAdapterFor('radar')?.diagramType).toBe('radar');
+  });
+  it('returns quadrantChart adapter', () => {
+    expect(getAdapterFor('quadrantChart')?.diagramType).toBe('quadrantChart');
+  });
+  it('returns xychart adapter', () => {
+    expect(getAdapterFor('xychart')?.diagramType).toBe('xychart');
+  });
+  it('returns packet adapter', () => {
+    expect(getAdapterFor('packet')?.diagramType).toBe('packet');
+  });
+  it('returns venn adapter', () => {
+    expect(getAdapterFor('venn')?.diagramType).toBe('venn');
+  });
+  it('returns wardley adapter', () => {
+    expect(getAdapterFor('wardley')?.diagramType).toBe('wardley');
   });
 
   it('returns mindmap adapter', () => {
