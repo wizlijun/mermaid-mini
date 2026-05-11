@@ -138,6 +138,12 @@
     if (target) {
       canvasEditStore.selectNode(target);
       handleEditLabel();
+      return;
+    }
+    const edgeId = findEdgeIdAtPoint(svgRoot, me.clientX, me.clientY);
+    if (edgeId) {
+      canvasEditStore.selectEdge(edgeId);
+      handleEditEdgeLabel();
     }
   }
 
