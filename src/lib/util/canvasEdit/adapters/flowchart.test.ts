@@ -67,3 +67,64 @@ describe('flowchartAdapter.extractIndex — nodes', () => {
     expect(idx.diagramHeaderRange.endLine).toBe(1);
   });
 });
+
+describe('flowchartAdapter.extractIndex — edges', () => {
+  it('extracts plain arrow edge', () => {
+    const src = 'flowchart TD\n    A --> B\n';
+    const idx = flowchartAdapter.extractIndex(src);
+    expect(idx.edges).toHaveLength(1);
+    expect(idx.edges[0]).toMatchObject({
+      edgeId: 'A->B#0',
+      edgeType: 'arrow',
+      fromId: 'A',
+      label: null,
+      toId: 'B'
+    });
+  });
+
+  it('extracts edge with pipe label', () => {
+    const src = 'flowchart TD\n    A -->|Yes| B\n';
+    const idx = flowchartAdapter.extractIndex(src);
+    expect(idx.edges[0]).toMatchObject({ fromId: 'A', label: 'Yes', toId: 'B' });
+  });
+
+  it('distinguishes edge type variants', () => {
+    const src = [
+      'flowchart TD',
+      '    A --> B',
+      '    A -.-> B',
+      '    A ==> B',
+      '    A --- B',
+      '    A <--> B'
+    ].join('\n');
+    const idx = flowchartAdapter.extractIndex(src);
+    const types = idx.edges.map((e) => e.edgeType);
+    expect(types).toEqual(['arrow', 'dotted', 'thick', 'line', 'bidirectional']);
+  });
+
+  it('indexes duplicate edges with #N suffix', () => {
+    const src = 'flowchart TD\n    A --> B\n    A --> B\n';
+    const idx = flowchartAdapter.extractIndex(src);
+    expect(idx.edges.map((e) => e.edgeId)).toEqual(['A->B#0', 'A->B#1']);
+  });
+
+  it('records full line range for each edge', () => {
+    const src = 'flowchart TD\n    A --> B\n';
+    const idx = flowchartAdapter.extractIndex(src);
+    expect(idx.edges[0].lineRange).toEqual({
+      startLine: 2,
+      endLine: 2,
+      startCol: 0,
+      endCol: 11
+    });
+  });
+
+  it('handles labeled edge nodes (A[hi] --> B[lo])', () => {
+    const src = 'flowchart TD\n    A[hi] --> B[lo]\n';
+    const idx = flowchartAdapter.extractIndex(src);
+    expect(idx.nodes.get('A')?.label).toBe('hi');
+    expect(idx.nodes.get('B')?.label).toBe('lo');
+    expect(idx.edges).toHaveLength(1);
+    expect(idx.edges[0]).toMatchObject({ fromId: 'A', toId: 'B' });
+  });
+});

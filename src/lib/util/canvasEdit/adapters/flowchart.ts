@@ -1,4 +1,4 @@
-import type { DiagramAdapter, NodeEdgeIndex, NodeInfo, SourceRange } from '../types';
+import type { DiagramAdapter, EdgeInfo, NodeEdgeIndex, NodeInfo, SourceRange } from '../types';
 
 // Order matters: longer delimiters before shorter ones to avoid mis-matching.
 const SHAPE_DELIMITERS: { open: string; close: string; shape: string }[] = [
@@ -68,6 +68,59 @@ function parseNodeRefsInLine(line: string): ParsedNodeRef[] {
   return refs;
 }
 
+// Order matters: longer/more-specific patterns before shorter/more-general ones.
+const EDGE_PATTERNS: { regex: RegExp; type: string }[] = [
+  { regex: /<-+>/, type: 'bidirectional' },
+  { regex: /={2,}>/, type: 'thick' },
+  { regex: /-\.-+>/, type: 'dotted' },
+  { regex: /-{2,}>/, type: 'arrow' },
+  { regex: /-{3,}/, type: 'line' }
+];
+
+interface ParsedEdge {
+  edgeType: string;
+  fromId: string;
+  label: string | null;
+  toId: string;
+}
+
+function parseEdgeOnLine(line: string): ParsedEdge | null {
+  const refs = parseNodeRefsInLine(line);
+  if (refs.length < 2) return null;
+
+  // Strip pipe-label spans so they don't appear as node refs.
+  // e.g. "    A -->|Yes| B" — the region after refs[0] may contain |...|
+  // We scan forward from refs[0].endCol, skip any |...| region, then
+  // take the next ref as toId.
+  const afterFrom = line.slice(refs[0].endCol);
+  const pipeLabelMatch = afterFrom.match(/\|"?([^|"]+)"?\|/);
+  let label: string | null = null;
+  let pipeLabelEndInLine = refs[0].endCol;
+
+  if (pipeLabelMatch && pipeLabelMatch.index !== undefined) {
+    label = pipeLabelMatch[1];
+    pipeLabelEndInLine = refs[0].endCol + pipeLabelMatch.index + pipeLabelMatch[0].length;
+  }
+
+  // Find the toId ref: first ref whose startCol is at or after end of pipe label.
+  const toRef = refs.find((r, idx) => idx > 0 && r.startCol >= pipeLabelEndInLine);
+  if (!toRef) return null;
+
+  const between = line.slice(refs[0].endCol, toRef.startCol);
+  let edgeType: string | null = null;
+
+  const cleanBetween = between.replace(/\|"?[^|"]+"?\|/g, '');
+  for (const { regex, type } of EDGE_PATTERNS) {
+    if (regex.test(cleanBetween)) {
+      edgeType = type;
+      break;
+    }
+  }
+  if (edgeType === null) return null;
+
+  return { edgeType, fromId: refs[0].id, label, toId: toRef.id };
+}
+
 export const flowchartAdapter: DiagramAdapter = {
   buildPatch(): never {
     throw new Error('Not implemented yet — see Task 5+');
@@ -79,6 +132,8 @@ export const flowchartAdapter: DiagramAdapter = {
   extractIndex(source: string): NodeEdgeIndex {
     const lines = source.split('\n');
     const nodes = new Map<string, NodeInfo>();
+    const edges: EdgeInfo[] = [];
+    const edgeCounts = new Map<string, number>();
     let headerRange: SourceRange = { endCol: 0, endLine: 1, startCol: 0, startLine: 1 };
     let lastNonEmptyLine = 0;
 
@@ -118,11 +173,26 @@ export const flowchartAdapter: DiagramAdapter = {
           existing.referencedAtRanges.push(range);
         }
       }
+
+      const edge = parseEdgeOnLine(line);
+      if (edge) {
+        const key = `${edge.fromId}->${edge.toId}`;
+        const idx = edgeCounts.get(key) ?? 0;
+        edgeCounts.set(key, idx + 1);
+        edges.push({
+          edgeId: `${key}#${idx}`,
+          edgeType: edge.edgeType,
+          fromId: edge.fromId,
+          label: edge.label,
+          lineRange: { endCol: line.length, endLine: lineNo, startCol: 0, startLine: lineNo },
+          toId: edge.toId
+        });
+      }
     }
 
     return {
       diagramHeaderRange: headerRange,
-      edges: [],
+      edges,
       insertionPointLine: lastNonEmptyLine + 1,
       nodes
     };
