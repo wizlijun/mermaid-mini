@@ -1,6 +1,9 @@
 <script lang="ts">
   import EdgeFloatingMenu from '$/components/EdgeFloatingMenu.svelte';
+  import EdgeTypePicker from '$/components/EdgeTypePicker.svelte';
+  import InlineLabelEditor from '$/components/InlineLabelEditor.svelte';
   import NodeFloatingMenu from '$/components/NodeFloatingMenu.svelte';
+  import ShapePicker from '$/components/ShapePicker.svelte';
   import {
     applyPatches,
     canvasEditStore,
@@ -101,6 +104,16 @@
     edgeMidpoint = null;
   }
 
+  function onCanvasDblClick(event: MouseEvent | Event) {
+    const me = event as MouseEvent;
+    if (!editMode || !svgRoot) return;
+    const target = findNodeIdAtPoint(svgRoot, me.clientX, me.clientY);
+    if (target) {
+      canvasEditStore.selectNode(target);
+      handleEditLabel();
+    }
+  }
+
   function onCanvasClick(event: MouseEvent | Event) {
     const mouseEvent = event as MouseEvent;
     if (!editMode || !svgRoot) return;
@@ -144,6 +157,7 @@
     };
     window.addEventListener('resize', onResize);
     svgRoot.addEventListener('click', onCanvasClick);
+    svgRoot.addEventListener('dblclick', onCanvasDblClick);
     return () => {
       mutationObs?.disconnect();
       mutationObs = null;
@@ -153,6 +167,7 @@
       }
       window.removeEventListener('resize', onResize);
       svgRoot?.removeEventListener('click', onCanvasClick);
+      svgRoot?.removeEventListener('dblclick', onCanvasDblClick);
     };
   });
 
@@ -228,15 +243,70 @@
     }
   });
 
+  let isEditingLabel = $state(false);
+  let editingLabelInitial = $state('');
+  let shapePickerAnchor: HTMLElement | null = $state(null);
+  let arrowPickerAnchor: HTMLElement | null = $state(null);
+
   function handleEditLabel() {
-    // To be implemented in T7 (inline editor)
-    console.log('[canvasEdit] edit label requested');
+    if (!adapter || !svgRoot) return;
+    const sel = $canvasEditStore.selection;
+    if (!sel || sel.kind !== 'node') return;
+    const index = adapter.extractIndex(source);
+    const node = index.nodes.get(sel.id);
+    if (!node) return;
+    editingLabelInitial = node.label;
+    isEditingLabel = true;
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  function handleShapePicker(_anchor: HTMLElement) {
-    // To be implemented in T8 (shape picker)
-    console.log('[canvasEdit] shape picker requested');
+  function commitLabel(newLabel: string) {
+    if (!adapter) {
+      isEditingLabel = false;
+      return;
+    }
+    const sel = $canvasEditStore.selection;
+    if (!sel || sel.kind !== 'node') {
+      isEditingLabel = false;
+      return;
+    }
+    if (newLabel !== editingLabelInitial && newLabel.trim().length > 0) {
+      try {
+        const patches = adapter.buildPatch(source, {
+          newLabel,
+          nodeId: sel.id,
+          type: 'renameLabel'
+        });
+        onUpdateCode(applyPatches(source, patches));
+      } catch (err) {
+        console.error('[canvasEdit] renameLabel failed:', err);
+      }
+    }
+    isEditingLabel = false;
+  }
+
+  function cancelLabelEdit() {
+    isEditingLabel = false;
+  }
+
+  function handleShapePicker(anchorEl: HTMLElement) {
+    shapePickerAnchor = anchorEl;
+  }
+
+  function selectShape(shapeKey: string) {
+    shapePickerAnchor = null;
+    if (!adapter) return;
+    const sel = $canvasEditStore.selection;
+    if (!sel || sel.kind !== 'node') return;
+    try {
+      const patches = adapter.buildPatch(source, {
+        newShape: shapeKey,
+        nodeId: sel.id,
+        type: 'changeShape'
+      });
+      onUpdateCode(applyPatches(source, patches));
+    } catch (err) {
+      console.error('[canvasEdit] changeShape failed:', err);
+    }
   }
 
   function handleAddChild() {
@@ -275,10 +345,25 @@
     console.log('[canvasEdit] edit edge label requested');
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  function handleArrowPicker(_anchor: HTMLElement) {
-    // To be implemented in T8
-    console.log('[canvasEdit] arrow picker requested');
+  function handleArrowPicker(anchorEl: HTMLElement) {
+    arrowPickerAnchor = anchorEl;
+  }
+
+  function selectArrow(typeKey: string) {
+    arrowPickerAnchor = null;
+    if (!adapter) return;
+    const sel = $canvasEditStore.selection;
+    if (!sel || sel.kind !== 'edge') return;
+    try {
+      const patches = adapter.buildPatch(source, {
+        edgeId: sel.id,
+        newType: typeKey,
+        type: 'changeEdgeType'
+      });
+      onUpdateCode(applyPatches(source, patches));
+    } catch (err) {
+      console.error('[canvasEdit] changeEdgeType failed:', err);
+    }
   }
 
   function ghostLineFromAnchor(): AnchorPosition | null {
@@ -344,6 +429,30 @@
             ? '0'
             : '4 4'} />
       </svg>
+    {/if}
+
+    {#if isEditingLabel && selectionRect && $canvasEditStore.selection?.kind === 'node'}
+      <InlineLabelEditor
+        initialLabel={editingLabelInitial}
+        nodeRect={selectionRect}
+        onCancel={cancelLabelEdit}
+        onSubmit={commitLabel} />
+    {/if}
+
+    {#if shapePickerAnchor && adapter}
+      <ShapePicker
+        anchor={shapePickerAnchor}
+        options={adapter.getNodeShapes()}
+        onClose={() => (shapePickerAnchor = null)}
+        onSelect={selectShape} />
+    {/if}
+
+    {#if arrowPickerAnchor && adapter}
+      <EdgeTypePicker
+        anchor={arrowPickerAnchor}
+        options={adapter.getEdgeTypes()}
+        onClose={() => (arrowPickerAnchor = null)}
+        onSelect={selectArrow} />
     {/if}
   </div>
 {/if}
