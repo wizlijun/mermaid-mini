@@ -264,3 +264,33 @@ describe('flowchartAdapter.buildPatch — mutate', () => {
     expect(applyPatches(src, patches)).toBe('flowchart TD\n    A -->|Yes| B\n');
   });
 });
+
+describe('flowchartAdapter metadata', () => {
+  it('returns all 9 node shapes', () => {
+    const shapes = flowchartAdapter.getNodeShapes();
+    expect(shapes.map((s) => s.key).sort()).toEqual([
+      'asymmetric',
+      'circle',
+      'cylinder',
+      'diamond',
+      'hexagon',
+      'rect',
+      'round',
+      'stadium',
+      'subroutine'
+    ]);
+    expect(shapes.every((s) => s.displayName.length > 0)).toBe(true);
+  });
+
+  it('returns all 5 edge types', () => {
+    const types = flowchartAdapter.getEdgeTypes();
+    expect(types.map((t) => t.key).sort()).toEqual([
+      'arrow',
+      'bidirectional',
+      'dotted',
+      'line',
+      'thick'
+    ]);
+    expect(types.every((t) => t.syntax.length > 0)).toBe(true);
+  });
+});

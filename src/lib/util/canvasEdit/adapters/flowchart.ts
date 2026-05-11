@@ -383,10 +383,26 @@ export const flowchartAdapter: DiagramAdapter = {
   },
 
   getEdgeTypes() {
-    return [];
+    return [
+      { displayName: 'Arrow', key: 'arrow', syntax: '-->' },
+      { displayName: 'Bidirectional', key: 'bidirectional', syntax: '<-->' },
+      { displayName: 'Dotted Arrow', key: 'dotted', syntax: '-.->' },
+      { displayName: 'Line', key: 'line', syntax: '---' },
+      { displayName: 'Thick Arrow', key: 'thick', syntax: '==>' }
+    ];
   },
 
   getNodeShapes() {
-    return [];
+    return [
+      { displayName: 'Asymmetric', key: 'asymmetric' },
+      { displayName: 'Circle', key: 'circle' },
+      { displayName: 'Cylinder', key: 'cylinder' },
+      { displayName: 'Diamond', key: 'diamond' },
+      { displayName: 'Hexagon', key: 'hexagon' },
+      { displayName: 'Rectangle', key: 'rect' },
+      { displayName: 'Rounded', key: 'round' },
+      { displayName: 'Stadium', key: 'stadium' },
+      { displayName: 'Subroutine', key: 'subroutine' }
+    ];
   }
 };
