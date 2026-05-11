@@ -181,3 +181,33 @@ describe('flowchartAdapter.buildPatch — createNodeAndEdge', () => {
     expect(result).toBe('flowchart TD\n    A\n    A --> node1[X]\n');
   });
 });
+
+describe('flowchartAdapter.buildPatch — delete', () => {
+  it('deletes a node and removes lines referencing it', () => {
+    const src = 'flowchart TD\n    A[a] --> B[b]\n    B --> C[c]\n';
+    const patches = flowchartAdapter.buildPatch(src, { nodeId: 'B', type: 'deleteNode' });
+    const result = applyPatches(src, patches);
+    expect(result).toBe('flowchart TD\n');
+  });
+
+  it('preserves unrelated lines when deleting a node', () => {
+    const src = 'flowchart TD\n    A --> B\n    C --> D\n';
+    const patches = flowchartAdapter.buildPatch(src, { nodeId: 'A', type: 'deleteNode' });
+    const result = applyPatches(src, patches);
+    expect(result).toBe('flowchart TD\n    C --> D\n');
+  });
+
+  it('deletes a single edge by edgeId', () => {
+    const src = 'flowchart TD\n    A --> B\n    A --> C\n';
+    const patches = flowchartAdapter.buildPatch(src, { edgeId: 'A->B#0', type: 'deleteEdge' });
+    const result = applyPatches(src, patches);
+    expect(result).toBe('flowchart TD\n    A --> C\n');
+  });
+
+  it('deletes only the targeted instance of duplicate edges', () => {
+    const src = 'flowchart TD\n    A --> B\n    A --> B\n';
+    const patches = flowchartAdapter.buildPatch(src, { edgeId: 'A->B#1', type: 'deleteEdge' });
+    const result = applyPatches(src, patches);
+    expect(result).toBe('flowchart TD\n    A --> B\n');
+  });
+});

@@ -148,6 +148,10 @@ function formatNode(id: string, label: string, shape: string): string {
   return `${id}${delims[0]}${label}${delims[1]}`;
 }
 
+function deleteLineRange(line: number): SourceRange {
+  return { endCol: 0, endLine: line + 1, startCol: 0, startLine: line };
+}
+
 function detectIndent(source: string, headerLineNo: number): string {
   const lines = source.split('\n');
   for (let i = headerLineNo; i < lines.length; i++) {
@@ -193,6 +197,36 @@ export const flowchartAdapter: DiagramAdapter = {
             replacement: `${trailingNewline}${indent}${op.fromId} --> ${newNodeStr}\n`
           }
         ];
+      }
+      case 'deleteEdge': {
+        const edge = index.edges.find((e) => e.edgeId === op.edgeId);
+        if (!edge) throw new Error(`deleteEdge: edgeId ${op.edgeId} not found`);
+        return [
+          {
+            description: `deleteEdge ${op.edgeId}`,
+            range: deleteLineRange(edge.lineRange.startLine),
+            replacement: ''
+          }
+        ];
+      }
+      case 'deleteNode': {
+        const node = index.nodes.get(op.nodeId);
+        if (!node) throw new Error(`deleteNode: nodeId ${op.nodeId} not found`);
+        const linesToDelete = new Set<number>();
+        linesToDelete.add(node.declarationRange.startLine);
+        for (const r of node.referencedAtRanges) linesToDelete.add(r.startLine);
+        for (const e of index.edges) {
+          if (e.fromId === op.nodeId || e.toId === op.nodeId) {
+            linesToDelete.add(e.lineRange.startLine);
+          }
+        }
+        return [...linesToDelete]
+          .sort((a, b) => b - a)
+          .map((ln) => ({
+            description: `deleteNode ${op.nodeId} — line ${ln}`,
+            range: deleteLineRange(ln),
+            replacement: ''
+          }));
       }
       default:
         throw new Error(`flowchart adapter: op '${(op as CanvasOp).type}' not implemented yet`);
