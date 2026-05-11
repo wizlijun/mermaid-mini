@@ -76,7 +76,7 @@
     "build:lib-css": "tailwindcss -i src/lib/styles.css -o dist/style.css --minify",
     "package": "svelte-kit sync && svelte-package && pnpm run build:lib-css && node scripts/clean-package.mjs",
     "prepublishOnly": "pnpm package",
-    "prepare": "(husky install || true) && svelte-kit sync && (git config blame.ignoreRevsFile .git-blame-ignore-revs || true) && pnpm package",
+    "prepare": "echo '[mermaid-mini] prebuilt branch — dist/ already committed, skipping build' && (husky install || true) && (git config blame.ignoreRevsFile .git-blame-ignore-revs || true)",
     "preview": "vite preview",
     "lint": "prettier --check --cache . && eslint .",
     "lint:fix": "prettier --write --cache . && eslint --fix .",
