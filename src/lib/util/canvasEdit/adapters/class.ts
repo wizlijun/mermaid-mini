@@ -7,6 +7,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
+import { flowchartLikeDom } from '../domAdapters';
 
 // Keywords that must not be treated as node identifiers.
 const CLASS_KEYWORDS = new Set([
@@ -326,6 +327,7 @@ export const classAdapter: DiagramAdapter = {
 
   category: 'graph',
   diagramType: 'classDiagram',
+  dom: flowchartLikeDom,
 
   extractIndex(source: string): NodeEdgeIndex {
     const lines = source.split('\n');

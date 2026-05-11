@@ -7,6 +7,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
+import { flowchartLikeDom } from '../domAdapters';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -280,6 +281,7 @@ export const c4Adapter: DiagramAdapter = {
 
   category: 'graph',
   diagramType: 'c4',
+  dom: flowchartLikeDom,
 
   extractIndex(source: string): NodeEdgeIndex {
     const lines = source.split('\n');

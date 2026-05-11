@@ -7,6 +7,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
+import { gitGraphDom } from '../domAdapters';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -398,6 +399,7 @@ export const gitGraphAdapter: DiagramAdapter = {
   category: 'sequence',
 
   diagramType: 'gitGraph',
+  dom: gitGraphDom,
 
   extractIndex,
 

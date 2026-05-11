@@ -7,6 +7,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
+import { sequenceLikeDom } from '../domAdapters';
 
 // Keywords that must not be treated as participant identifiers.
 const SEQUENCE_KEYWORDS = new Set([
@@ -332,6 +333,7 @@ export const sequenceAdapter: DiagramAdapter = {
 
   category: 'sequence',
   diagramType: 'sequenceDiagram',
+  dom: sequenceLikeDom,
 
   extractIndex(source: string): NodeEdgeIndex {
     const lines = source.split('\n');

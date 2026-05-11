@@ -26,6 +26,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
+import { noopDom } from '../domAdapters';
 
 // ---------------------------------------------------------------------------
 // Internal structures
@@ -374,6 +375,7 @@ export const kanbanAdapter: DiagramAdapter = {
   category: 'tree',
 
   diagramType: 'kanban',
+  dom: noopDom,
 
   extractIndex,
 

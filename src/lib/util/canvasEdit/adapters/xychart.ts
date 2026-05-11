@@ -6,6 +6,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
+import { noopDom } from '../domAdapters';
 
 // ---------------------------------------------------------------------------
 // Internal parse structures
@@ -241,6 +242,7 @@ export const xychartAdapter: DiagramAdapter = {
   category: 'tree',
 
   diagramType: 'xychart',
+  dom: noopDom,
 
   extractIndex,
 

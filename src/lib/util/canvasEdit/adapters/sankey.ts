@@ -7,6 +7,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
+import { sankeyDom } from '../domAdapters';
 
 const HEADER_RE = /^\s*sankey(?:-beta)?\b/;
 
@@ -168,6 +169,7 @@ export const sankeyAdapter: DiagramAdapter = {
 
   category: 'graph',
   diagramType: 'sankey',
+  dom: sankeyDom,
 
   extractIndex(source: string): NodeEdgeIndex {
     const lines = source.split('\n');

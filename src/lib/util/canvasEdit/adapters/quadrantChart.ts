@@ -6,6 +6,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
+import { noopDom } from '../domAdapters';
 
 // ---------------------------------------------------------------------------
 // Internal parse structures
@@ -272,6 +273,7 @@ export const quadrantChartAdapter: DiagramAdapter = {
   category: 'tree',
 
   diagramType: 'quadrantChart',
+  dom: noopDom,
 
   extractIndex,
 

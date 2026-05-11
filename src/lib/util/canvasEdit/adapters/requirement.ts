@@ -7,6 +7,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
+import { flowchartLikeDom } from '../domAdapters';
 
 // All block-opening keywords that declare a requirement node.
 const REQUIREMENT_KINDS = new Set([
@@ -235,6 +236,7 @@ export const requirementAdapter: DiagramAdapter = {
 
   category: 'graph',
   diagramType: 'requirement',
+  dom: flowchartLikeDom,
 
   extractIndex(source: string): NodeEdgeIndex {
     const lines = source.split('\n');

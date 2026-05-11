@@ -7,6 +7,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
+import { flowchartLikeDom } from '../domAdapters';
 
 // Order matters: longer delimiters before shorter ones to avoid mis-matching.
 const SHAPE_DELIMITERS: { close: string; open: string; shape: string }[] = [
@@ -303,6 +304,7 @@ export const blockAdapter: DiagramAdapter = {
 
   category: 'graph',
   diagramType: 'block',
+  dom: flowchartLikeDom,
 
   extractIndex(source: string): NodeEdgeIndex {
     const lines = source.split('\n');

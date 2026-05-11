@@ -1,5 +1,13 @@
 export { getAdapterFor, listSupportedDiagramTypes } from './adapters/registry';
 export {
+  flowchartLikeDom,
+  gitGraphDom,
+  noopDom,
+  sankeyDom,
+  sequenceLikeDom,
+  wardleyDom
+} from './domAdapters';
+export {
   canvasEditStore,
   createCanvasEditStore,
   type AnchorSide,
@@ -30,6 +38,7 @@ export {
 export type {
   CanvasOp,
   DiagramAdapter,
+  DomAdapter,
   EdgeInfo,
   EdgeTypeKey,
   EdgeTypeOption,
