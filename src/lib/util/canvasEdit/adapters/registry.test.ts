@@ -24,7 +24,7 @@ describe('adapter registry', () => {
     expect(getAdapterFor('gantt')).toBeUndefined();
   });
 
-  it('lists all 13 supported types', () => {
+  it('lists all 15 supported types', () => {
     const types = listSupportedDiagramTypes();
     for (const t of [
       'architecture',
@@ -36,6 +36,8 @@ describe('adapter registry', () => {
       'ishikawa',
       'mindmap',
       'requirement',
+      'sankey',
+      'sequenceDiagram',
       'stateDiagram',
       'timeline',
       'treeView',
@@ -43,7 +45,7 @@ describe('adapter registry', () => {
     ]) {
       expect(types).toContain(t);
     }
-    expect(types).toHaveLength(13);
+    expect(types).toHaveLength(15);
   });
 
   it('returns mindmap adapter', () => {
@@ -76,5 +78,13 @@ describe('adapter registry', () => {
 
   it('returns requirement adapter for requirement', () => {
     expect(getAdapterFor('requirement')?.diagramType).toBe('requirement');
+  });
+
+  it('returns sequence adapter', () => {
+    expect(getAdapterFor('sequenceDiagram')?.diagramType).toBe('sequenceDiagram');
+  });
+
+  it('returns sankey adapter', () => {
+    expect(getAdapterFor('sankey')?.diagramType).toBe('sankey');
   });
 });

@@ -8,6 +8,8 @@ import { flowchartAdapter } from './flowchart';
 import { ishikawaAdapter } from './ishikawa';
 import { mindmapAdapter } from './mindmap';
 import { requirementAdapter } from './requirement';
+import { sankeyAdapter } from './sankey';
+import { sequenceAdapter } from './sequence';
 import { stateAdapter } from './state';
 import { timelineAdapter } from './timeline';
 import { treemapAdapter } from './treemap';
@@ -23,6 +25,8 @@ const ADAPTERS = new Map<string, DiagramAdapter>([
   [ishikawaAdapter.diagramType, ishikawaAdapter],
   [mindmapAdapter.diagramType, mindmapAdapter],
   [requirementAdapter.diagramType, requirementAdapter],
+  [sankeyAdapter.diagramType, sankeyAdapter],
+  [sequenceAdapter.diagramType, sequenceAdapter],
   [stateAdapter.diagramType, stateAdapter],
   [timelineAdapter.diagramType, timelineAdapter],
   [treeViewAdapter.diagramType, treeViewAdapter],

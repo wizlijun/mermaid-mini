@@ -50,7 +50,7 @@ describe('flowchart end-to-end op pipeline', () => {
 });
 
 describe('cross-adapter registry', () => {
-  it('exposes 13 adapter types', () => {
+  it('exposes 15 adapter types', () => {
     const types = listSupportedDiagramTypes();
     expect(types.sort()).toEqual([
       'architecture',
@@ -62,6 +62,8 @@ describe('cross-adapter registry', () => {
       'ishikawa',
       'mindmap',
       'requirement',
+      'sankey',
+      'sequenceDiagram',
       'stateDiagram',
       'timeline',
       'treeView',
