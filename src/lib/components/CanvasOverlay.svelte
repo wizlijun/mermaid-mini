@@ -130,6 +130,16 @@
     canvasEditStore.endDrag();
   }
 
+  // Cancel any in-progress drag if the underlying source changes
+  // (e.g., user typed in the textarea concurrently).
+  let lastSeenSource = $state(source);
+  $effect(() => {
+    if (source !== lastSeenSource) {
+      lastSeenSource = source;
+      if (drag) canvasEditStore.endDrag();
+    }
+  });
+
   $effect(() => {
     if (drag) {
       window.addEventListener('pointermove', onWindowPointerMove);
