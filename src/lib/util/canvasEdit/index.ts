@@ -1,5 +1,12 @@
 export { getAdapterFor, listSupportedDiagramTypes } from './adapters/registry';
-export { flowchartLikeDom } from './domAdapters';
+export {
+  flowchartLikeDom,
+  gitGraphDom,
+  noopDom,
+  sankeyDom,
+  sequenceLikeDom,
+  wardleyDom
+} from './domAdapters';
 export {
   canvasEditStore,
   createCanvasEditStore,
