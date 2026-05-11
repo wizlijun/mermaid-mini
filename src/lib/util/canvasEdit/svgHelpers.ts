@@ -26,8 +26,10 @@ export function extractEdgeIdFromSvgElement(el: Element): string | null {
 /**
  * Hit-test radius (px) for the proximity fallback below — edges are visually
  * thin (1–2 px stroke), so requiring pixel-perfect clicks is hostile UX.
+ * Set wide enough to absorb clicks on the edge label text (which sits at the
+ * midpoint of the curve but can be 30–40 px from the line itself).
  */
-const EDGE_HIT_TOLERANCE_PX = 24;
+const EDGE_HIT_TOLERANCE_PX = 50;
 
 export function findEdgeIdAtPoint(
   svgRoot: Element,

@@ -111,10 +111,17 @@
         }
       }
     } else {
-      for (const edgeEl of svgRoot.querySelectorAll<SVGGElement>('g.edgePath')) {
+      // Mermaid 11 flowcharts emit edges as bare <path class="flowchart-link">,
+      // not wrapped in <g class="edgePath">. Check both so other diagram
+      // types (which may still wrap) keep working.
+      const candidates = [
+        ...svgRoot.querySelectorAll<SVGGElement>('g.edgePath'),
+        ...svgRoot.querySelectorAll<SVGPathElement>('path.flowchart-link')
+      ];
+      for (const edgeEl of candidates) {
         if (extractEdgeIdFromSvgElement(edgeEl) === sel.id) {
-          selectionRect = getEdgeBoundingRect(edgeEl);
-          edgeMidpoint = getEdgeMidpoint(edgeEl);
+          selectionRect = getEdgeBoundingRect(edgeEl as SVGGElement);
+          edgeMidpoint = getEdgeMidpoint(edgeEl as SVGGElement);
           return;
         }
       }
