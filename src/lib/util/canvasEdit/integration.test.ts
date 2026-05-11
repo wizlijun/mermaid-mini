@@ -50,8 +50,17 @@ describe('flowchart end-to-end op pipeline', () => {
 });
 
 describe('cross-adapter registry', () => {
-  it('exposes 4 adapter types', () => {
+  it('exposes 8 adapter types', () => {
     const types = listSupportedDiagramTypes();
-    expect(types.sort()).toEqual(['classDiagram', 'erDiagram', 'flowchart-v2', 'stateDiagram']);
+    expect(types.sort()).toEqual([
+      'architecture',
+      'block',
+      'c4',
+      'classDiagram',
+      'erDiagram',
+      'flowchart-v2',
+      'requirement',
+      'stateDiagram'
+    ]);
   });
 });
