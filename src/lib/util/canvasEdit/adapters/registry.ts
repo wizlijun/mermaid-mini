@@ -1,13 +1,21 @@
 import type { DiagramAdapter } from '../types';
+import { architectureAdapter } from './architecture';
+import { blockAdapter } from './block';
+import { c4Adapter } from './c4';
 import { classAdapter } from './class';
 import { erAdapter } from './er';
 import { flowchartAdapter } from './flowchart';
+import { requirementAdapter } from './requirement';
 import { stateAdapter } from './state';
 
 const ADAPTERS = new Map<string, DiagramAdapter>([
+  [architectureAdapter.diagramType, architectureAdapter],
+  [blockAdapter.diagramType, blockAdapter],
+  [c4Adapter.diagramType, c4Adapter],
   [classAdapter.diagramType, classAdapter],
   [erAdapter.diagramType, erAdapter],
   [flowchartAdapter.diagramType, flowchartAdapter],
+  [requirementAdapter.diagramType, requirementAdapter],
   [stateAdapter.diagramType, stateAdapter]
 ]);
 
