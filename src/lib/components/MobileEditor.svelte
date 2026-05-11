@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { EditorProps } from '$/types';
-  import { stateStore } from '$/util/state';
+  import type { EditorProps } from '$lib/types';
+  import { stateStore } from '$lib/util/state';
   import { json, jsonLanguage } from '@codemirror/lang-json';
   import { markdown } from '@codemirror/lang-markdown';
   import { yamlFrontmatter } from '@codemirror/lang-yaml';

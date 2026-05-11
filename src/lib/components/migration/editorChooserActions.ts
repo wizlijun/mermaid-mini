@@ -1,6 +1,6 @@
-import type { EditorChooserVariant } from '$/util/experiments';
-import { logEvent, logMermaidChartClick } from '$/util/stats';
-import { getCheckoutUrl, getMermaidAiLiveUrl } from '$/util/util';
+import type { EditorChooserVariant } from '$lib/util/experiments';
+import { logEvent, logMermaidChartClick } from '$lib/util/stats';
+import { getCheckoutUrl, getMermaidAiLiveUrl } from '$lib/util/util';
 
 const utmMedium = 'editorSelection';
 

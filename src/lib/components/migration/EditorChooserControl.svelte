@@ -1,8 +1,8 @@
 <script lang="ts">
-  import McWrapper from '$/components/McWrapper.svelte';
-  import PrivacyPolicyLink from '$/components/migration/PrivacyPolicyLink.svelte';
-  import { Button } from '$/components/ui/button';
-  import * as Dialog from '$/components/ui/dialog';
+  import McWrapper from '$lib/components/McWrapper.svelte';
+  import PrivacyPolicyLink from '$lib/components/migration/PrivacyPolicyLink.svelte';
+  import { Button } from '$lib/components/ui/button';
+  import * as Dialog from '$lib/components/ui/dialog';
   import CodeIcon from '~icons/custom/code';
   import ArrowIcon from '~icons/material-symbols/arrow-forward-rounded';
   import OpenSourceIcon from '~icons/material-symbols/book-2-outline-rounded';

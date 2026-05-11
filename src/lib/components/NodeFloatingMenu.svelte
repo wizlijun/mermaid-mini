@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ADD_BOX_ICON, DELETE_ICON, EDIT_ICON, SHAPES_ICON } from './icons';
-  import type { ViewportRect } from '$/util/canvasEdit';
+  import type { ViewportRect } from '$lib/util/canvasEdit';
 
   let {
     nodeRect,

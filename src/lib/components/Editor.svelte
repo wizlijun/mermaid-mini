@@ -1,11 +1,11 @@
 <script lang="ts">
-  import DesktopEditor from '$/components/DesktopEditor.svelte';
-  import McWrapper from '$/components/McWrapper.svelte';
-  import MermaidChartIcon from '$/components/MermaidChartIcon.svelte';
-  import MobileEditor from '$/components/MobileEditor.svelte';
-  import { Button } from '$/components/ui/button';
-  import { TID } from '$/constants';
-  import { env } from '$/util/env';
+  import DesktopEditor from '$lib/components/DesktopEditor.svelte';
+  import McWrapper from '$lib/components/McWrapper.svelte';
+  import MermaidChartIcon from '$lib/components/MermaidChartIcon.svelte';
+  import MobileEditor from '$lib/components/MobileEditor.svelte';
+  import { Button } from '$lib/components/ui/button';
+  import { TID } from '$lib/constants';
+  import { env } from '$lib/util/env';
   import { stateStore, updateCode, updateConfig, urlsStore } from '$lib/util/state';
   import { logMermaidChartClick } from '$lib/util/stats';
   import { debounce } from 'lodash-es';

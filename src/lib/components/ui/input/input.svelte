@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { InputType } from '$/types';
+  import type { InputType } from '$lib/types';
   import { cn, type WithElementRef } from '$lib/utils.js';
   import type { HTMLInputAttributes } from 'svelte/elements';
 

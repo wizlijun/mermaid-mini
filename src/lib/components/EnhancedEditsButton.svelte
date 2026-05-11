@@ -1,10 +1,10 @@
 <script lang="ts">
-  import McWrapper from '$/components/McWrapper.svelte';
-  import MermaidChartIcon from '$/components/MermaidChartIcon.svelte';
-  import { Button } from '$/components/ui/button';
-  import { standardizeDiagramType } from '$/util/mermaid';
-  import { stateStore, urlsStore } from '$/util/state';
-  import { logMermaidChartClick } from '$/util/stats';
+  import McWrapper from '$lib/components/McWrapper.svelte';
+  import MermaidChartIcon from '$lib/components/MermaidChartIcon.svelte';
+  import { Button } from '$lib/components/ui/button';
+  import { standardizeDiagramType } from '$lib/util/mermaid';
+  import { stateStore, urlsStore } from '$lib/util/state';
+  import { logMermaidChartClick } from '$lib/util/stats';
   import { quintInOut } from 'svelte/easing';
   import { slide } from 'svelte/transition';
 

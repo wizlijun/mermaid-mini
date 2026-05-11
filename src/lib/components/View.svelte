@@ -1,11 +1,11 @@
 <script lang="ts">
-  import type { State, ValidatedState } from '$/types';
-  import { recordRenderTime, shouldRefreshView } from '$/util/autoSync';
-  import { getAdapterFor, type DiagramAdapter } from '$/util/canvasEdit';
-  import { render as renderDiagram } from '$/util/mermaid';
-  import { PanZoomState } from '$/util/panZoom';
-  import { inputStateStore, stateStore, updateCode, updateCodeStore } from '$/util/state';
-  import { saveStatistics } from '$/util/stats';
+  import type { State, ValidatedState } from '$lib/types';
+  import { recordRenderTime, shouldRefreshView } from '$lib/util/autoSync';
+  import { getAdapterFor, type DiagramAdapter } from '$lib/util/canvasEdit';
+  import { render as renderDiagram } from '$lib/util/mermaid';
+  import { PanZoomState } from '$lib/util/panZoom';
+  import { inputStateStore, stateStore, updateCode, updateCodeStore } from '$lib/util/state';
+  import { saveStatistics } from '$lib/util/stats';
   import CanvasOverlay from '$lib/components/CanvasOverlay.svelte';
   import FontAwesome, { mayContainFontAwesome } from '$lib/components/FontAwesome.svelte';
   import uniqueID from 'lodash-es/uniqueId';

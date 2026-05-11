@@ -1,4 +1,4 @@
-import type { State } from '$/types';
+import type { State } from '$lib/types';
 import assert from 'node:assert';
 import { expect, test } from './test';
 

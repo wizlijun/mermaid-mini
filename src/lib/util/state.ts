@@ -1,4 +1,4 @@
-import type { ErrorHash, MarkerData, State, ValidatedState } from '$/types';
+import type { ErrorHash, MarkerData, State, ValidatedState } from '$lib/types';
 import { debounce, get as lodashGet } from 'lodash-es';
 import type { MermaidConfig } from 'mermaid';
 import { derived, get, writable, type Readable } from 'svelte/store';

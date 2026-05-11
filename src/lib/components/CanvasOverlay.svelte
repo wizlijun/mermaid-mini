@@ -1,12 +1,12 @@
 <script lang="ts">
-  import CanvasContextMenu from '$/components/CanvasContextMenu.svelte';
-  import DragTimeEdgeTypePicker from '$/components/DragTimeEdgeTypePicker.svelte';
-  import EdgeFloatingMenu from '$/components/EdgeFloatingMenu.svelte';
-  import EdgeTypePicker from '$/components/EdgeTypePicker.svelte';
-  import InlineLabelEditor from '$/components/InlineLabelEditor.svelte';
-  import NodeFloatingMenu from '$/components/NodeFloatingMenu.svelte';
-  import PatchErrorModal from '$/components/PatchErrorModal.svelte';
-  import ShapePicker from '$/components/ShapePicker.svelte';
+  import CanvasContextMenu from '$lib/components/CanvasContextMenu.svelte';
+  import DragTimeEdgeTypePicker from '$lib/components/DragTimeEdgeTypePicker.svelte';
+  import EdgeFloatingMenu from '$lib/components/EdgeFloatingMenu.svelte';
+  import EdgeTypePicker from '$lib/components/EdgeTypePicker.svelte';
+  import InlineLabelEditor from '$lib/components/InlineLabelEditor.svelte';
+  import NodeFloatingMenu from '$lib/components/NodeFloatingMenu.svelte';
+  import PatchErrorModal from '$lib/components/PatchErrorModal.svelte';
+  import ShapePicker from '$lib/components/ShapePicker.svelte';
   import { toast } from 'svelte-sonner';
   import {
     applyPatches,
@@ -24,8 +24,8 @@
     type AnchorSide,
     type DiagramAdapter,
     type ViewportRect
-  } from '$/util/canvasEdit';
-  import { findTextAtPoint } from '$/util/canvasEdit/svgHelpers';
+  } from '$lib/util/canvasEdit';
+  import { findTextAtPoint } from '$lib/util/canvasEdit/svgHelpers';
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import { onDestroy } from 'svelte';
 

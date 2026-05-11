@@ -1,7 +1,7 @@
 <script lang="ts">
-  import McWrapper from '$/components/McWrapper.svelte';
-  import PrivacyPolicyLink from '$/components/migration/PrivacyPolicyLink.svelte';
-  import * as Dialog from '$/components/ui/dialog';
+  import McWrapper from '$lib/components/McWrapper.svelte';
+  import PrivacyPolicyLink from '$lib/components/migration/PrivacyPolicyLink.svelte';
+  import * as Dialog from '$lib/components/ui/dialog';
   import { asset } from '$app/paths';
   import type { Component } from 'svelte';
   import SparklesIcon from '~icons/hugeicons/sparkles';

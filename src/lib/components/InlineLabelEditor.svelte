@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ViewportRect } from '$/util/canvasEdit';
+  import type { ViewportRect } from '$lib/util/canvasEdit';
 
   let {
     initialLabel,

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import type { EditorProps } from '$/types';
-  import { env } from '$/util/env';
-  import { stateStore, urlsStore } from '$/util/state';
-  import { logMermaidChartClick } from '$/util/stats';
+  import type { EditorProps } from '$lib/types';
+  import { env } from '$lib/util/env';
+  import { stateStore, urlsStore } from '$lib/util/state';
+  import { logMermaidChartClick } from '$lib/util/stats';
   import { AIPromptViewZoneManager } from '$lib/util/AIPromptViewZoneManager';
   import { initEditor } from '$lib/util/monacoExtra';
   import { errorDebug } from '$lib/util/util';

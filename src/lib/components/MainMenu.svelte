@@ -1,11 +1,11 @@
 <script lang="ts">
-  import McWrapper from '$/components/McWrapper.svelte';
-  import * as Popover from '$/components/ui/popover';
-  import { Switch } from '$/components/ui/switch';
-  import { env } from '$/util/env';
-  import { urlsStore } from '$/util/state';
-  import { logMermaidChartClick } from '$/util/stats';
-  import { cn } from '$/utils';
+  import McWrapper from '$lib/components/McWrapper.svelte';
+  import * as Popover from '$lib/components/ui/popover';
+  import { Switch } from '$lib/components/ui/switch';
+  import { env } from '$lib/util/env';
+  import { urlsStore } from '$lib/util/state';
+  import { logMermaidChartClick } from '$lib/util/stats';
+  import { cn } from '$lib/utils';
   import { mode, setMode } from 'mode-watcher';
   import type { Component, Snippet } from 'svelte';
   import MermaidTailIcon from '~icons/custom/mermaid-tail';

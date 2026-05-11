@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { Button } from '$/components/ui/button';
-  import { C } from '$/constants';
-  import { MCBaseURL } from '$/util/util';
+  import { Button } from '$lib/components/ui/button';
+  import { C } from '$lib/constants';
+  import { MCBaseURL } from '$lib/util/util';
   import { onDestroy, type Snippet } from 'svelte';
   import { fade } from 'svelte/transition';
 

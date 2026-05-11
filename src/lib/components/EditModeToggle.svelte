@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { canvasEditStore } from '$/util/canvasEdit';
+  import { canvasEditStore } from '$lib/util/canvasEdit';
   import { EDIT_ICON } from './icons';
 
   let { disabled = false }: { disabled?: boolean } = $props();

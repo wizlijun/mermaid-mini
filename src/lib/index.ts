@@ -1,14 +1,8 @@
 /**
- * mermaid-mini — public library entry.
- *
- * Consumers (Svelte 5 only for now) install via:
- *   "mermaid-mini": "github:wizlijun/mermaid-mini#vX.Y.Z"
- *
- * Then import:
- *   import { CanvasOverlay, EditModeToggle } from 'mermaid-mini/components';
- *   import { getAdapterFor, applyPatches } from 'mermaid-mini/canvasEdit';
- *   import type { DiagramAdapter, CanvasOp } from 'mermaid-mini/canvasEdit';
+ * mermaid-mini default entry — re-exports the upstream `mermaid` package
+ * unchanged, so consumers can replace their `mermaid` dependency with
+ * `mermaid-mini` and get the same API plus our /components and
+ * /canvasEdit add-ons.
  */
-
-// Re-export the canvasEdit barrel (pure TS — types, adapters, helpers, store)
-export * from './util/canvasEdit';
+export { default } from 'mermaid';
+export * from 'mermaid';

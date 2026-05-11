@@ -1,6 +1,6 @@
-import { C } from '$/constants';
-import { env } from '$/util/env';
-import { editorChooserVariants, type EditorChooserVariant } from '$/util/experiments';
+import { C } from '$lib/constants';
+import { env } from '$lib/util/env';
+import { editorChooserVariants, type EditorChooserVariant } from '$lib/util/experiments';
 
 const mermaidAiDomain = 'mermaid.ai';
 const mermaidLiveDomain = 'mermaid.live';

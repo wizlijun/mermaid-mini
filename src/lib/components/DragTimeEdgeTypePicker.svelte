@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { EdgeTypeOption } from '$/util/canvasEdit';
+  import type { EdgeTypeOption } from '$lib/util/canvasEdit';
 
   let {
     cursorX,

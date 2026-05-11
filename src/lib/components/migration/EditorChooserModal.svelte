@@ -1,6 +1,9 @@
 <script lang="ts">
-  import * as Dialog from '$/components/ui/dialog';
-  import { dismissEditorChooser, getEditorChooserVariant } from '$/util/migration/domainMigration';
+  import * as Dialog from '$lib/components/ui/dialog';
+  import {
+    dismissEditorChooser,
+    getEditorChooserVariant
+  } from '$lib/util/migration/domainMigration';
   import EditorChooserControl from './EditorChooserControl.svelte';
   import EditorChooserTestA from './EditorChooserTestA.svelte';
   import EditorChooserTestB from './EditorChooserTestB.svelte';

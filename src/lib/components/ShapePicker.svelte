@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ShapeOption } from '$/util/canvasEdit';
+  import type { ShapeOption } from '$lib/util/canvasEdit';
 
   let {
     anchor,

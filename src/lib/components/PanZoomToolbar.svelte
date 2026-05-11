@@ -1,10 +1,10 @@
 <script lang="ts">
-  import EditModeToggle from '$/components/EditModeToggle.svelte';
-  import FloatingToolbar from '$/components/FloatingToolbar.svelte';
-  import { Button } from '$/components/ui/button';
-  import { Separator } from '$/components/ui/separator';
-  import type { PanZoomState } from '$/util/panZoom';
-  import { urlsStore } from '$/util/state';
+  import EditModeToggle from '$lib/components/EditModeToggle.svelte';
+  import FloatingToolbar from '$lib/components/FloatingToolbar.svelte';
+  import { Button } from '$lib/components/ui/button';
+  import { Separator } from '$lib/components/ui/separator';
+  import type { PanZoomState } from '$lib/util/panZoom';
+  import { urlsStore } from '$lib/util/state';
   import ExpandIcon from '~icons/material-symbols/open-in-full-rounded';
   import ArrowsToCircleIcon from '~icons/material-symbols/screenshot-frame-2';
   import MagnifyingGlassPlusIcon from '~icons/material-symbols/zoom-in';

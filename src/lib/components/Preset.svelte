@@ -1,7 +1,7 @@
 <script lang="ts">
-  import Card from '$/components/Card/Card.svelte';
-  import { Button } from '$/components/ui/button';
-  import { getSampleDiagrams } from '$/util/mermaid';
+  import Card from '$lib/components/Card/Card.svelte';
+  import { Button } from '$lib/components/ui/button';
+  import { getSampleDiagrams } from '$lib/util/mermaid';
   import { updateCode } from '$lib/util/state';
   import { logEvent } from '$lib/util/stats';
   import ShapesIcon from '~icons/material-symbols/account-tree-outline-rounded';

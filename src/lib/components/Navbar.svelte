@@ -8,9 +8,9 @@
 </script>
 
 <script lang="ts">
-  import MainMenu from '$/components/MainMenu.svelte';
-  import { Button } from '$/components/ui/button';
-  import { Separator } from '$/components/ui/separator';
+  import MainMenu from '$lib/components/MainMenu.svelte';
+  import { Button } from '$lib/components/ui/button';
+  import { Separator } from '$lib/components/ui/separator';
   import { dismissPromotion, getActivePromotion } from '$lib/util/promos/promo';
   import type { ComponentProps, Snippet } from 'svelte';
   import MermaidIcon from '~icons/custom/mermaid';

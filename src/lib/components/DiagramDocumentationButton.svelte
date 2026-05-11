@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { Button } from '$/components/ui/button';
-  import { TID } from '$/constants';
-  import type { DocumentationConfig } from '$/types';
-  import { env } from '$/util/env';
-  import { standardizeDiagramType } from '$/util/mermaid';
-  import { stateStore } from '$/util/state';
+  import { Button } from '$lib/components/ui/button';
+  import { TID } from '$lib/constants';
+  import type { DocumentationConfig } from '$lib/types';
+  import { env } from '$lib/util/env';
+  import { standardizeDiagramType } from '$lib/util/mermaid';
+  import { stateStore } from '$lib/util/state';
   import BookIcon from '~icons/material-symbols/book-2-outline-rounded';
 
   const docURLBase = env.docsUrl;
