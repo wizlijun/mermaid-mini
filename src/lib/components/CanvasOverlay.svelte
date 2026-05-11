@@ -1,5 +1,8 @@
 <script lang="ts">
+  import EdgeFloatingMenu from '$/components/EdgeFloatingMenu.svelte';
+  import NodeFloatingMenu from '$/components/NodeFloatingMenu.svelte';
   import {
+    applyPatches,
     canvasEditStore,
     extractEdgeIdFromSvgElement,
     extractNodeIdFromSvgElement,
@@ -7,6 +10,7 @@
     findNodeElements,
     findNodeIdAtPoint,
     getEdgeBoundingRect,
+    getEdgeMidpoint,
     getNodeAnchors,
     getNodeBoundingRect,
     handleDragRelease,
@@ -35,6 +39,7 @@
   let drag = $derived($canvasEditStore.drag);
   let intervalId: number | null = null;
   let mutationObs: MutationObserver | null = null;
+  let edgeMidpoint: { x: number; y: number } | null = $state(null);
   let selectionRect: ViewportRect | null = $state(null);
 
   function recomputeAnchors() {
@@ -72,12 +77,14 @@
     const sel = $canvasEditStore.selection;
     if (!sel || !svgRoot) {
       selectionRect = null;
+      edgeMidpoint = null;
       return;
     }
     if (sel.kind === 'node') {
       for (const nodeEl of findNodeElements(svgRoot)) {
         if (extractNodeIdFromSvgElement(nodeEl) === sel.id) {
           selectionRect = getNodeBoundingRect(nodeEl);
+          edgeMidpoint = null;
           return;
         }
       }
@@ -85,11 +92,13 @@
       for (const edgeEl of svgRoot.querySelectorAll<SVGGElement>('g.edgePath')) {
         if (extractEdgeIdFromSvgElement(edgeEl) === sel.id) {
           selectionRect = getEdgeBoundingRect(edgeEl);
+          edgeMidpoint = getEdgeMidpoint(edgeEl);
           return;
         }
       }
     }
     selectionRect = null;
+    edgeMidpoint = null;
   }
 
   function onCanvasClick(event: MouseEvent | Event) {
@@ -219,6 +228,59 @@
     }
   });
 
+  function handleEditLabel() {
+    // To be implemented in T7 (inline editor)
+    console.log('[canvasEdit] edit label requested');
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function handleShapePicker(_anchor: HTMLElement) {
+    // To be implemented in T8 (shape picker)
+    console.log('[canvasEdit] shape picker requested');
+  }
+
+  function handleAddChild() {
+    if (!adapter || !svgRoot) return;
+    const sel = $canvasEditStore.selection;
+    if (!sel || sel.kind !== 'node') return;
+    handleDragRelease({
+      adapter,
+      dropTargetNodeId: null,
+      fromNodeId: sel.id,
+      onError: (err) => console.error('[canvasEdit]', err),
+      source,
+      updateCode: onUpdateCode
+    });
+  }
+
+  function handleDeleteSelection() {
+    if (!adapter) return;
+    const sel = $canvasEditStore.selection;
+    if (!sel) return;
+    try {
+      const op =
+        sel.kind === 'node'
+          ? { nodeId: sel.id, type: 'deleteNode' as const }
+          : { edgeId: sel.id, type: 'deleteEdge' as const };
+      const patches = adapter.buildPatch(source, op);
+      onUpdateCode(applyPatches(source, patches));
+      canvasEditStore.clearSelection();
+    } catch (err) {
+      console.error('[canvasEdit] delete failed:', err);
+    }
+  }
+
+  function handleEditEdgeLabel() {
+    // To be implemented in T9 (edge label inline)
+    console.log('[canvasEdit] edit edge label requested');
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function handleArrowPicker(_anchor: HTMLElement) {
+    // To be implemented in T8
+    console.log('[canvasEdit] arrow picker requested');
+  }
+
   function ghostLineFromAnchor(): AnchorPosition | null {
     const currentDrag = drag;
     if (!currentDrag) return null;
@@ -250,6 +312,23 @@
         style="left:{selectionRect.left - 4}px;top:{selectionRect.top -
           4}px;width:{selectionRect.width + 8}px;height:{selectionRect.height + 8}px">
       </div>
+    {/if}
+
+    {#if selectionRect && $canvasEditStore.selection?.kind === 'node'}
+      <NodeFloatingMenu
+        nodeRect={selectionRect}
+        onAddChild={handleAddChild}
+        onDelete={handleDeleteSelection}
+        onEdit={handleEditLabel}
+        onShape={handleShapePicker} />
+    {/if}
+
+    {#if edgeMidpoint && $canvasEditStore.selection?.kind === 'edge'}
+      <EdgeFloatingMenu
+        midpoint={edgeMidpoint}
+        onArrow={handleArrowPicker}
+        onDelete={handleDeleteSelection}
+        onEdit={handleEditEdgeLabel} />
     {/if}
 
     {#if drag && ghostFrom}
