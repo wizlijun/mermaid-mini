@@ -5,7 +5,10 @@ import { c4Adapter } from './c4';
 import { classAdapter } from './class';
 import { erAdapter } from './er';
 import { flowchartAdapter } from './flowchart';
+import { ganttAdapter } from './gantt';
+import { gitGraphAdapter } from './gitGraph';
 import { ishikawaAdapter } from './ishikawa';
+import { kanbanAdapter } from './kanban';
 import { mindmapAdapter } from './mindmap';
 import { requirementAdapter } from './requirement';
 import { sankeyAdapter } from './sankey';
@@ -23,7 +26,10 @@ const ADAPTERS = new Map<string, DiagramAdapter>([
   [classAdapter.diagramType, classAdapter],
   [erAdapter.diagramType, erAdapter],
   [flowchartAdapter.diagramType, flowchartAdapter],
+  [ganttAdapter.diagramType, ganttAdapter],
+  [gitGraphAdapter.diagramType, gitGraphAdapter],
   [ishikawaAdapter.diagramType, ishikawaAdapter],
+  [kanbanAdapter.diagramType, kanbanAdapter],
   [mindmapAdapter.diagramType, mindmapAdapter],
   [requirementAdapter.diagramType, requirementAdapter],
   [sankeyAdapter.diagramType, sankeyAdapter],

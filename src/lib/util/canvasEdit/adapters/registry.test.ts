@@ -21,10 +21,10 @@ describe('adapter registry', () => {
 
   it('returns undefined for unsupported types', () => {
     expect(getAdapterFor('pie')).toBeUndefined();
-    expect(getAdapterFor('gantt')).toBeUndefined();
+    expect(getAdapterFor('xychart')).toBeUndefined();
   });
 
-  it('lists all 15 supported types', () => {
+  it('lists all 19 supported types', () => {
     const types = listSupportedDiagramTypes();
     for (const t of [
       'architecture',
@@ -33,7 +33,11 @@ describe('adapter registry', () => {
       'classDiagram',
       'erDiagram',
       'flowchart-v2',
+      'gantt',
+      'gitGraph',
       'ishikawa',
+      'journey',
+      'kanban',
       'mindmap',
       'requirement',
       'sankey',
@@ -45,7 +49,7 @@ describe('adapter registry', () => {
     ]) {
       expect(types).toContain(t);
     }
-    expect(types).toHaveLength(15);
+    expect(types).toHaveLength(19);
   });
 
   it('returns mindmap adapter', () => {
@@ -86,5 +90,21 @@ describe('adapter registry', () => {
 
   it('returns sankey adapter', () => {
     expect(getAdapterFor('sankey')?.diagramType).toBe('sankey');
+  });
+
+  it('returns gantt adapter', () => {
+    expect(getAdapterFor('gantt')?.diagramType).toBe('gantt');
+  });
+
+  it('returns gitGraph adapter', () => {
+    expect(getAdapterFor('gitGraph')?.diagramType).toBe('gitGraph');
+  });
+
+  it('returns kanban adapter', () => {
+    expect(getAdapterFor('kanban')?.diagramType).toBe('kanban');
+  });
+
+  it('returns user-journey adapter', () => {
+    expect(getAdapterFor('journey')?.diagramType).toBe('journey');
   });
 });
