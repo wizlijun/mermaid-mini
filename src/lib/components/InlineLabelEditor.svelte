@@ -18,6 +18,12 @@
   let isMultiline = $derived(initialLabel.includes('<br>') || initialLabel.includes('\n'));
   let inputEl: HTMLInputElement | HTMLTextAreaElement | undefined = $state();
 
+  // Minimum height ensures the input is usable even when the node is very small.
+  // Vertically center the editor against the node rect.
+  const MIN_H = 28;
+  let useH = $derived(Math.max(nodeRect.height, MIN_H));
+  let yOffset = $derived((useH - nodeRect.height) / 2);
+
   $effect(() => {
     if (inputEl) {
       inputEl.focus();
@@ -39,12 +45,6 @@
     onSubmit(value);
   }
 </script>
-
-<!-- Minimum height ensures the input is usable even when the node is very small.
-     Vertically center the editor against the node rect. -->
-{@const MIN_H = 28}
-{@const useH = Math.max(nodeRect.height, MIN_H)}
-{@const yOffset = (useH - nodeRect.height) / 2}
 
 <div
   class="pointer-events-auto fixed"
