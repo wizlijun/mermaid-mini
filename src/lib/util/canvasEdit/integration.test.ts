@@ -57,7 +57,7 @@ describe('cross-adapter registry', () => {
       'block',
       'c4',
       'classDiagram',
-      'erDiagram',
+      'er',
       'flowchart-v2',
       'gantt',
       'gitGraph',

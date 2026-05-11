@@ -78,7 +78,7 @@ describe('erAdapter.extractIndex — edges', () => {
 
   it('detects 5 named edge types', () => {
     const src = [
-      'erDiagram',
+      'er',
       '    A ||--|| B',
       '    A ||--o{ B',
       '    A }o--o{ B',
@@ -239,7 +239,7 @@ describe('erAdapter metadata', () => {
   });
 
   it('has correct diagramType', () => {
-    expect(erAdapter.diagramType).toBe('erDiagram');
+    expect(erAdapter.diagramType).toBe('er');
   });
 
   it('has correct category', () => {

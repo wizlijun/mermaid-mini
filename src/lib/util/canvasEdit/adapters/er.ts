@@ -300,7 +300,7 @@ export const erAdapter: DiagramAdapter = {
   },
 
   category: 'graph',
-  diagramType: 'erDiagram',
+  diagramType: 'er',
   dom: flowchartLikeDom,
 
   extractIndex(source: string): NodeEdgeIndex {

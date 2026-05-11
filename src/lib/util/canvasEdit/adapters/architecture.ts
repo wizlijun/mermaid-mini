@@ -7,7 +7,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
-import { flowchartLikeDom } from '../domAdapters';
+import { noopDom } from '../domAdapters';
 
 function isCommentLine(line: string): boolean {
   return /^\s*%%/.test(line);
@@ -240,7 +240,7 @@ export const architectureAdapter: DiagramAdapter = {
 
   category: 'graph',
   diagramType: 'architecture',
-  dom: flowchartLikeDom,
+  dom: noopDom,
 
   extractIndex(source: string): NodeEdgeIndex {
     const lines = source.split('\n');

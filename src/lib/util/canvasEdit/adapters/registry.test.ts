@@ -16,7 +16,7 @@ describe('adapter registry', () => {
   });
 
   it('returns er adapter for erDiagram', () => {
-    expect(getAdapterFor('erDiagram')?.diagramType).toBe('erDiagram');
+    expect(getAdapterFor('er')?.diagramType).toBe('er');
   });
 
   it('returns undefined for genuinely unsupported types', () => {
@@ -30,7 +30,7 @@ describe('adapter registry', () => {
       'block',
       'c4',
       'classDiagram',
-      'erDiagram',
+      'er',
       'flowchart-v2',
       'gantt',
       'gitGraph',

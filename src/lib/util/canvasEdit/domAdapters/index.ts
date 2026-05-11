@@ -1,3 +1,4 @@
+export { dagreGenericDom } from './dagreGenericDom';
 export { flowchartLikeDom } from './flowchartLikeDom';
 export { gitGraphDom } from './gitGraphDom';
 export { noopDom } from './noopDom';

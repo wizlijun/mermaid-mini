@@ -26,7 +26,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
-import { flowchartLikeDom } from '../domAdapters';
+import { dagreGenericDom } from '../domAdapters';
 
 // ---------------------------------------------------------------------------
 // Internal structures
@@ -375,7 +375,7 @@ export const kanbanAdapter: DiagramAdapter = {
   category: 'tree',
 
   diagramType: 'kanban',
-  dom: flowchartLikeDom,
+  dom: dagreGenericDom,
 
   extractIndex,
 

@@ -20,7 +20,7 @@ import type {
   SourcePatch,
   SourceRange
 } from '../types';
-import { flowchartLikeDom } from '../domAdapters';
+import { dagreGenericDom } from '../domAdapters';
 
 // ---------------------------------------------------------------------------
 // Shape delimiter tables
@@ -274,7 +274,7 @@ export const mindmapAdapter: DiagramAdapter = {
   category: 'tree',
 
   diagramType: 'mindmap',
-  dom: flowchartLikeDom,
+  dom: dagreGenericDom,
 
   extractIndex(source: string): NodeEdgeIndex {
     const lines = source.split('\n');
