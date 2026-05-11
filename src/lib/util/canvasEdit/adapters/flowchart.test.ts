@@ -211,3 +211,56 @@ describe('flowchartAdapter.buildPatch — delete', () => {
     expect(result).toBe('flowchart TD\n    A --> B\n');
   });
 });
+
+describe('flowchartAdapter.buildPatch — mutate', () => {
+  it('renames node label', () => {
+    const src = 'flowchart TD\n    A[Old] --> B\n';
+    const patches = flowchartAdapter.buildPatch(src, {
+      newLabel: 'New',
+      nodeId: 'A',
+      type: 'renameLabel'
+    });
+    expect(applyPatches(src, patches)).toBe('flowchart TD\n    A[New] --> B\n');
+  });
+
+  it('adds label to bare node on rename', () => {
+    const src = 'flowchart TD\n    A --> B\n';
+    const patches = flowchartAdapter.buildPatch(src, {
+      newLabel: 'Hello',
+      nodeId: 'A',
+      type: 'renameLabel'
+    });
+    expect(applyPatches(src, patches)).toBe('flowchart TD\n    A[Hello] --> B\n');
+  });
+
+  it('changes node shape', () => {
+    const src = 'flowchart TD\n    A[hi] --> B\n';
+    const patches = flowchartAdapter.buildPatch(src, {
+      newShape: 'diamond',
+      nodeId: 'A',
+      type: 'changeShape'
+    });
+    expect(applyPatches(src, patches)).toBe('flowchart TD\n    A{hi} --> B\n');
+  });
+
+  it('changes edge type', () => {
+    const src = 'flowchart TD\n    A --> B\n';
+    const patches = flowchartAdapter.buildPatch(src, {
+      edgeId: 'A->B#0',
+      newType: 'dotted',
+      type: 'changeEdgeType'
+    });
+    expect(applyPatches(src, patches)).toBe('flowchart TD\n    A -.-> B\n');
+  });
+
+  it('adds edge label', () => {
+    const src = 'flowchart TD\n    A --> B\n';
+    const patches = flowchartAdapter.buildPatch(src, {
+      edgeId: 'A->B#0',
+      label: 'Yes',
+      type: 'addEdgeLabel'
+    });
+    // Expected output format: '    A -->|Yes| B\n' (no space between arrow and pipe)
+    expect(applyPatches(src, patches)).toBe('flowchart TD\n    A -->|Yes| B\n');
+  });
+});

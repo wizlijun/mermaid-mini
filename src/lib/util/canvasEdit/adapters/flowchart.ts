@@ -148,6 +148,14 @@ function formatNode(id: string, label: string, shape: string): string {
   return `${id}${delims[0]}${label}${delims[1]}`;
 }
 
+const EDGE_TYPE_TO_OP: Record<string, string> = {
+  arrow: '-->',
+  bidirectional: '<-->',
+  dotted: '-.->',
+  line: '---',
+  thick: '==>'
+};
+
 function deleteLineRange(line: number): SourceRange {
   return { endCol: 0, endLine: line + 1, startCol: 0, startLine: line };
 }
@@ -227,6 +235,75 @@ export const flowchartAdapter: DiagramAdapter = {
             range: deleteLineRange(ln),
             replacement: ''
           }));
+      }
+      case 'renameLabel': {
+        const node = index.nodes.get(op.nodeId);
+        if (!node) throw new Error(`renameLabel: nodeId ${op.nodeId} not found`);
+        const newText = formatNode(op.nodeId, op.newLabel, node.shape);
+        return [
+          {
+            description: `renameLabel ${op.nodeId} -> "${op.newLabel}"`,
+            range: node.declarationRange,
+            replacement: newText
+          }
+        ];
+      }
+      case 'changeShape': {
+        const node = index.nodes.get(op.nodeId);
+        if (!node) throw new Error(`changeShape: nodeId ${op.nodeId} not found`);
+        const newText = formatNode(op.nodeId, node.label, op.newShape);
+        return [
+          {
+            description: `changeShape ${op.nodeId} -> ${op.newShape}`,
+            range: node.declarationRange,
+            replacement: newText
+          }
+        ];
+      }
+      case 'changeEdgeType': {
+        const edge = index.edges.find((e) => e.edgeId === op.edgeId);
+        if (!edge) throw new Error(`changeEdgeType: edgeId ${op.edgeId} not found`);
+        const lineText = lines[edge.lineRange.startLine - 1];
+        const newOp = EDGE_TYPE_TO_OP[op.newType];
+        if (!newOp) throw new Error(`unknown edge type ${op.newType}`);
+        const arrowMatch = lineText.match(/<-+>|=+>|-\.-+>|-{2,}>|-{3,}/);
+        if (!arrowMatch) throw new Error(`no arrow operator found on edge line`);
+        const startCol = arrowMatch.index ?? 0;
+        const endCol = startCol + arrowMatch[0].length;
+        return [
+          {
+            description: `changeEdgeType ${op.edgeId} -> ${op.newType}`,
+            range: {
+              endCol,
+              endLine: edge.lineRange.startLine,
+              startCol,
+              startLine: edge.lineRange.startLine
+            },
+            replacement: newOp
+          }
+        ];
+      }
+      case 'addEdgeLabel': {
+        const edge = index.edges.find((e) => e.edgeId === op.edgeId);
+        if (!edge) throw new Error(`addEdgeLabel: edgeId ${op.edgeId} not found`);
+        const lineText = lines[edge.lineRange.startLine - 1];
+        // Match arrow + optional existing label, replace with arrow|newLabel|
+        const arrowMatch = lineText.match(/(<-+>|=+>|-\.-+>|-{2,}>|-{3,})(\|[^|]+\|)?/);
+        if (!arrowMatch) throw new Error(`no arrow operator found on edge line`);
+        const arrowStart = arrowMatch.index ?? 0;
+        const arrowEnd = arrowStart + arrowMatch[0].length;
+        return [
+          {
+            description: `addEdgeLabel ${op.edgeId} -> "${op.label}"`,
+            range: {
+              endCol: arrowEnd,
+              endLine: edge.lineRange.startLine,
+              startCol: arrowStart,
+              startLine: edge.lineRange.startLine
+            },
+            replacement: `${arrowMatch[1]}|${op.label}|`
+          }
+        ];
       }
       default:
         throw new Error(`flowchart adapter: op '${(op as CanvasOp).type}' not implemented yet`);
