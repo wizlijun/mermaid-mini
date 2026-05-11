@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CanvasContextMenu from '$/components/CanvasContextMenu.svelte';
   import EdgeFloatingMenu from '$/components/EdgeFloatingMenu.svelte';
   import EdgeTypePicker from '$/components/EdgeTypePicker.svelte';
   import InlineLabelEditor from '$/components/InlineLabelEditor.svelte';
@@ -37,11 +38,23 @@
     svgRoot: SVGSVGElement | null;
   } = $props();
 
+  interface ContextMenuItem {
+    danger?: boolean;
+    label: string;
+    onclick: () => void;
+  }
+
+  function autofocus(node: HTMLInputElement) {
+    node.focus();
+    node.select();
+  }
+
   let anchorMap = new SvelteMap<string, AnchorPosition[]>();
   let editMode = $derived($canvasEditStore.editMode);
   let drag = $derived($canvasEditStore.drag);
   let intervalId: number | null = null;
   let mutationObs: MutationObserver | null = null;
+  let contextMenu: { items: ContextMenuItem[]; x: number; y: number } | null = $state(null);
   let edgeMidpoint: { x: number; y: number } | null = $state(null);
   let selectionRect: ViewportRect | null = $state(null);
 
@@ -114,6 +127,38 @@
     }
   }
 
+  function onCanvasContextMenu(event: MouseEvent | Event) {
+    const me = event as MouseEvent;
+    if (!editMode || !svgRoot) return;
+    me.preventDefault();
+    const nodeId = findNodeIdAtPoint(svgRoot, me.clientX, me.clientY);
+    if (nodeId) {
+      canvasEditStore.selectNode(nodeId);
+      contextMenu = {
+        items: [
+          { label: 'Edit label', onclick: handleEditLabel },
+          { label: 'Add child node', onclick: handleAddChild },
+          { danger: true, label: 'Delete', onclick: handleDeleteSelection }
+        ],
+        x: me.clientX,
+        y: me.clientY
+      };
+      return;
+    }
+    const edgeId = findEdgeIdAtPoint(svgRoot, me.clientX, me.clientY);
+    if (edgeId) {
+      canvasEditStore.selectEdge(edgeId);
+      contextMenu = {
+        items: [
+          { label: 'Edit label', onclick: handleEditEdgeLabel },
+          { danger: true, label: 'Delete', onclick: handleDeleteSelection }
+        ],
+        x: me.clientX,
+        y: me.clientY
+      };
+    }
+  }
+
   function onCanvasClick(event: MouseEvent | Event) {
     const mouseEvent = event as MouseEvent;
     if (!editMode || !svgRoot) return;
@@ -157,6 +202,7 @@
     };
     window.addEventListener('resize', onResize);
     svgRoot.addEventListener('click', onCanvasClick);
+    svgRoot.addEventListener('contextmenu', onCanvasContextMenu);
     svgRoot.addEventListener('dblclick', onCanvasDblClick);
     return () => {
       mutationObs?.disconnect();
@@ -167,6 +213,7 @@
       }
       window.removeEventListener('resize', onResize);
       svgRoot?.removeEventListener('click', onCanvasClick);
+      svgRoot?.removeEventListener('contextmenu', onCanvasContextMenu);
       svgRoot?.removeEventListener('dblclick', onCanvasDblClick);
     };
   });
@@ -243,8 +290,40 @@
     }
   });
 
+  $effect(() => {
+    if (!editMode) return;
+
+    function onKeydown(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      ) {
+        return;
+      }
+      const sel = $canvasEditStore.selection;
+      if (!sel) return;
+
+      if (event.key === 'Delete' || event.key === 'Backspace') {
+        event.preventDefault();
+        handleDeleteSelection();
+      } else if (event.key === 'F2' && sel.kind === 'node') {
+        event.preventDefault();
+        handleEditLabel();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        canvasEditStore.clearSelection();
+      }
+    }
+
+    window.addEventListener('keydown', onKeydown);
+    return () => window.removeEventListener('keydown', onKeydown);
+  });
+
   let isEditingLabel = $state(false);
   let editingLabelInitial = $state('');
+  let isEditingEdgeLabel = $state(false);
+  let editingEdgeLabelInitial = $state('');
   let shapePickerAnchor: HTMLElement | null = $state(null);
   let arrowPickerAnchor: HTMLElement | null = $state(null);
 
@@ -341,8 +420,39 @@
   }
 
   function handleEditEdgeLabel() {
-    // To be implemented in T9 (edge label inline)
-    console.log('[canvasEdit] edit edge label requested');
+    if (!adapter) return;
+    const sel = $canvasEditStore.selection;
+    if (!sel || sel.kind !== 'edge') return;
+    const index = adapter.extractIndex(source);
+    const edge = index.edges.find((e) => e.edgeId === sel.id);
+    if (!edge) return;
+    editingEdgeLabelInitial = edge.label ?? '';
+    isEditingEdgeLabel = true;
+  }
+
+  function commitEdgeLabel(newLabel: string) {
+    if (!adapter) {
+      isEditingEdgeLabel = false;
+      return;
+    }
+    const sel = $canvasEditStore.selection;
+    if (!sel || sel.kind !== 'edge') {
+      isEditingEdgeLabel = false;
+      return;
+    }
+    if (newLabel.trim().length > 0) {
+      try {
+        const patches = adapter.buildPatch(source, {
+          edgeId: sel.id,
+          label: newLabel,
+          type: 'addEdgeLabel'
+        });
+        onUpdateCode(applyPatches(source, patches));
+      } catch (err) {
+        console.error('[canvasEdit] addEdgeLabel failed:', err);
+      }
+    }
+    isEditingEdgeLabel = false;
   }
 
   function handleArrowPicker(anchorEl: HTMLElement) {
@@ -454,5 +564,35 @@
         onClose={() => (arrowPickerAnchor = null)}
         onSelect={selectArrow} />
     {/if}
+
+    {#if isEditingEdgeLabel && edgeMidpoint}
+      <div
+        class="pointer-events-auto fixed"
+        style="left:{edgeMidpoint.x}px;top:{edgeMidpoint.y}px;transform:translate(-50%,-50%)">
+        <input
+          type="text"
+          class="w-32 rounded border-2 border-blue-500 bg-white px-2 py-1 text-center text-sm dark:bg-gray-900"
+          value={editingEdgeLabelInitial}
+          onblur={(e) => commitEdgeLabel(e.currentTarget.value)}
+          onkeydown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              commitEdgeLabel(e.currentTarget.value);
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              isEditingEdgeLabel = false;
+            }
+          }}
+          use:autofocus />
+      </div>
+    {/if}
   </div>
+
+  {#if contextMenu}
+    <CanvasContextMenu
+      items={contextMenu.items}
+      onClose={() => (contextMenu = null)}
+      x={contextMenu.x}
+      y={contextMenu.y} />
+  {/if}
 {/if}
