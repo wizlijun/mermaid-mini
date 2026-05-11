@@ -93,6 +93,51 @@ function distanceFromPointToPath(path: SVGPathElement, clientX: number, clientY:
   return minDist;
 }
 
+/**
+ * Find the visible text content of the SVG element at a viewport point.
+ * Looks for <text>, <tspan>, or HTML <span>/<div>/<p> inside a <foreignObject>.
+ * Returns the trimmed text plus a ViewportRect of the element's bounding box.
+ *
+ * Used as a fallback when adapter-specific node id extraction returns null —
+ * lets the user click any visible label to edit it via plain string-replace.
+ */
+export interface TextElementHit {
+  element: Element;
+  rect: { height: number; left: number; top: number; width: number };
+  text: string;
+}
+
+export function findTextAtPoint(clientX: number, clientY: number): TextElementHit | null {
+  const candidates = document.elementsFromPoint(clientX, clientY);
+  for (const el of candidates) {
+    // SVG text element
+    if (el.tagName === 'text' || el.tagName === 'tspan') {
+      const text = el.textContent?.trim();
+      if (text) {
+        const r = el.getBoundingClientRect();
+        return {
+          element: el,
+          rect: { height: r.height, left: r.left, top: r.top, width: r.width },
+          text
+        };
+      }
+    }
+    // HTML inside foreignObject (flowchart-style labels)
+    if (el instanceof HTMLElement && el.closest('foreignObject')) {
+      const text = el.textContent?.trim();
+      if (text && text.length < 200) {
+        const r = el.getBoundingClientRect();
+        return {
+          element: el,
+          rect: { height: r.height, left: r.left, top: r.top, width: r.width },
+          text
+        };
+      }
+    }
+  }
+  return null;
+}
+
 export interface AnchorPosition {
   side: 'top' | 'right' | 'bottom' | 'left';
   x: number;

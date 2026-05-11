@@ -25,6 +25,7 @@
     type DiagramAdapter,
     type ViewportRect
   } from '$/util/canvasEdit';
+  import { findTextAtPoint } from '$/util/canvasEdit/svgHelpers';
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import { onDestroy } from 'svelte';
 
@@ -64,6 +65,10 @@
   let contextMenu: { items: ContextMenuItem[]; x: number; y: number } | null = $state(null);
   let edgeMidpoint: { x: number; y: number } | null = $state(null);
   let errorModalSource: string | null = $state(null);
+  let rawTextEdit: {
+    initialText: string;
+    rect: { height: number; left: number; top: number; width: number };
+  } | null = $state(null);
   let selectionRects: ViewportRect[] = $state([]);
 
   // Primary selection item (first in array) — used for single-item UI like floating menus.
@@ -159,7 +164,30 @@
     if (edgeId) {
       canvasEditStore.selectEdge(edgeId);
       handleEditEdgeLabel();
+      return;
     }
+    // Fallback: visible text edit via plain string-replace.
+    const textHit = findTextAtPoint(me.clientX, me.clientY);
+    if (textHit) {
+      rawTextEdit = { initialText: textHit.text, rect: textHit.rect };
+    }
+  }
+
+  function commitRawTextEdit(newText: string) {
+    const edit = rawTextEdit;
+    rawTextEdit = null;
+    if (!edit) return;
+    const oldText = edit.initialText;
+    if (newText === oldText || newText.trim().length === 0) return;
+    // Plain string-replace in source — first occurrence only to minimize
+    // false matches when the same label appears multiple times.
+    const idx = source.indexOf(oldText);
+    if (idx === -1) {
+      showPatchError(new Error(`Could not find '${oldText}' in source`));
+      return;
+    }
+    const next = source.slice(0, idx) + newText + source.slice(idx + oldText.length);
+    onUpdateCode(next);
   }
 
   function onCanvasContextMenu(event: MouseEvent | Event) {
@@ -720,6 +748,31 @@
               e.preventDefault();
               isEditingEdgeLabel = false;
               editingEdgeId = null;
+            }
+          }}
+          use:autofocus />
+      </div>
+    {/if}
+
+    {#if rawTextEdit}
+      <div
+        class="pointer-events-auto fixed"
+        style="left:{rawTextEdit.rect.left}px;top:{rawTextEdit.rect.top}px;min-width:{Math.max(
+          rawTextEdit.rect.width + 20,
+          80
+        )}px;height:{rawTextEdit.rect.height}px">
+        <input
+          type="text"
+          class="h-full w-full rounded border-2 border-blue-500 bg-white px-1 text-center text-sm dark:bg-gray-900"
+          value={rawTextEdit.initialText}
+          onblur={(e) => commitRawTextEdit(e.currentTarget.value)}
+          onkeydown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              commitRawTextEdit(e.currentTarget.value);
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              rawTextEdit = null;
             }
           }}
           use:autofocus />
