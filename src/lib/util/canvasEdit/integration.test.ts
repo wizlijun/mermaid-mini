@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyPatches, getAdapterFor } from './index';
+import { applyPatches, getAdapterFor, listSupportedDiagramTypes } from './index';
 import type { CanvasOp } from './index';
 
 describe('flowchart end-to-end op pipeline', () => {
@@ -46,5 +46,12 @@ describe('flowchart end-to-end op pipeline', () => {
   it('reports patch failure via throw — caller can catch and rollback', () => {
     const src = 'flowchart TD\n    A --> B\n';
     expect(() => adapter.buildPatch(src, { nodeId: 'Z', type: 'deleteNode' })).toThrow();
+  });
+});
+
+describe('cross-adapter registry', () => {
+  it('exposes 4 adapter types', () => {
+    const types = listSupportedDiagramTypes();
+    expect(types.sort()).toEqual(['classDiagram', 'erDiagram', 'flowchart-v2', 'stateDiagram']);
   });
 });
