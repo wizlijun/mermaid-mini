@@ -1,5 +1,6 @@
 // src/lib/util/canvasEdit/adapters/flowchart.test.ts
 import { describe, expect, it } from 'vitest';
+import { applyPatches } from '../sourcePatch';
 import { flowchartAdapter } from './flowchart';
 
 describe('flowchartAdapter.extractIndex — nodes', () => {
@@ -126,5 +127,57 @@ describe('flowchartAdapter.extractIndex — edges', () => {
     expect(idx.nodes.get('B')?.label).toBe('lo');
     expect(idx.edges).toHaveLength(1);
     expect(idx.edges[0]).toMatchObject({ fromId: 'A', toId: 'B' });
+  });
+});
+
+describe('flowchartAdapter.buildPatch — createEdge', () => {
+  it('appends a new edge after the last line', () => {
+    const src = 'flowchart TD\n    A[hi] --> B[lo]\n';
+    const patches = flowchartAdapter.buildPatch(src, {
+      fromId: 'A',
+      toId: 'B',
+      type: 'createEdge'
+    });
+    const result = applyPatches(src, patches);
+    expect(result).toBe('flowchart TD\n    A[hi] --> B[lo]\n    A --> B\n');
+  });
+
+  it('respects existing indentation', () => {
+    const src = 'flowchart TD\n      A --> B\n';
+    const patches = flowchartAdapter.buildPatch(src, {
+      fromId: 'A',
+      toId: 'B',
+      type: 'createEdge'
+    });
+    const result = applyPatches(src, patches);
+    expect(result).toContain('      A --> B');
+  });
+});
+
+describe('flowchartAdapter.buildPatch — createNodeAndEdge', () => {
+  it('appends new node line with same shape as source and an edge', () => {
+    const src = 'flowchart TD\n    A(round)\n';
+    const patches = flowchartAdapter.buildPatch(src, {
+      fromId: 'A',
+      newNodeId: 'node1',
+      newNodeLabel: 'New',
+      newNodeShape: 'round',
+      type: 'createNodeAndEdge'
+    });
+    const result = applyPatches(src, patches);
+    expect(result).toBe('flowchart TD\n    A(round)\n    A --> node1(New)\n');
+  });
+
+  it('uses rect shape when newNodeShape is rect', () => {
+    const src = 'flowchart TD\n    A\n';
+    const patches = flowchartAdapter.buildPatch(src, {
+      fromId: 'A',
+      newNodeId: 'node1',
+      newNodeLabel: 'X',
+      newNodeShape: 'rect',
+      type: 'createNodeAndEdge'
+    });
+    const result = applyPatches(src, patches);
+    expect(result).toBe('flowchart TD\n    A\n    A --> node1[X]\n');
   });
 });

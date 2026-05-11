@@ -1,4 +1,12 @@
-import type { DiagramAdapter, EdgeInfo, NodeEdgeIndex, NodeInfo, SourceRange } from '../types';
+import type {
+  CanvasOp,
+  DiagramAdapter,
+  EdgeInfo,
+  NodeEdgeIndex,
+  NodeInfo,
+  SourcePatch,
+  SourceRange
+} from '../types';
 
 // Order matters: longer delimiters before shorter ones to avoid mis-matching.
 const SHAPE_DELIMITERS: { open: string; close: string; shape: string }[] = [
@@ -121,9 +129,74 @@ function parseEdgeOnLine(line: string): ParsedEdge | null {
   return { edgeType, fromId: refs[0].id, label, toId: toRef.id };
 }
 
+// Order matters: longer delimiters before shorter ones to avoid mis-matching.
+const SHAPE_TO_DELIMS: Record<string, [string, string]> = {
+  asymmetric: ['>', ']'],
+  circle: ['((', '))'],
+  cylinder: ['[(', ')]'],
+  diamond: ['{', '}'],
+  hexagon: ['{{', '}}'],
+  rect: ['[', ']'],
+  round: ['(', ')'],
+  stadium: ['([', '])'],
+  subroutine: ['[[', ']]']
+};
+
+function formatNode(id: string, label: string, shape: string): string {
+  const delims = SHAPE_TO_DELIMS[shape];
+  if (!delims) return id;
+  return `${id}${delims[0]}${label}${delims[1]}`;
+}
+
+function detectIndent(source: string, headerLineNo: number): string {
+  const lines = source.split('\n');
+  for (let i = headerLineNo; i < lines.length; i++) {
+    const m = lines[i].match(/^(\s+)\S/);
+    if (m) return m[1];
+  }
+  return '    ';
+}
+
 export const flowchartAdapter: DiagramAdapter = {
-  buildPatch(): never {
-    throw new Error('Not implemented yet — see Task 5+');
+  buildPatch(source: string, op: CanvasOp): SourcePatch[] {
+    const index = this.extractIndex(source);
+    const indent = detectIndent(source, index.diagramHeaderRange.startLine);
+    const lines = source.split('\n');
+    const sourceEndsWithNewline = source.endsWith('\n');
+    const trailingNewline = sourceEndsWithNewline ? '' : '\n';
+    const lastLine = lines.length;
+    const insertRange: SourceRange = sourceEndsWithNewline
+      ? { endCol: 0, endLine: lastLine, startCol: 0, startLine: lastLine }
+      : {
+          endCol: lines[lastLine - 1].length,
+          endLine: lastLine,
+          startCol: lines[lastLine - 1].length,
+          startLine: lastLine
+        };
+
+    switch (op.type) {
+      case 'createEdge': {
+        return [
+          {
+            description: `createEdge ${op.fromId}->${op.toId}`,
+            range: insertRange,
+            replacement: `${trailingNewline}${indent}${op.fromId} --> ${op.toId}\n`
+          }
+        ];
+      }
+      case 'createNodeAndEdge': {
+        const newNodeStr = formatNode(op.newNodeId, op.newNodeLabel, op.newNodeShape);
+        return [
+          {
+            description: `createNodeAndEdge ${op.fromId}->${op.newNodeId}`,
+            range: insertRange,
+            replacement: `${trailingNewline}${indent}${op.fromId} --> ${newNodeStr}\n`
+          }
+        ];
+      }
+      default:
+        throw new Error(`flowchart adapter: op '${(op as CanvasOp).type}' not implemented yet`);
+    }
   },
 
   category: 'graph',
