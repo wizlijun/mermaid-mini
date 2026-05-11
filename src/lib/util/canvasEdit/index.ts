@@ -1,5 +1,24 @@
 export { getAdapterFor, listSupportedDiagramTypes } from './adapters/registry';
+export {
+  canvasEditStore,
+  createCanvasEditStore,
+  type AnchorSide,
+  type CanvasEditState,
+  type CanvasEditStore,
+  type DragInfo,
+  type DragState,
+  type Selection
+} from './canvasEditStore';
+export { handleDragRelease, type HandleDragReleaseArgs } from './orchestrator';
 export { applyPatches } from './sourcePatch';
+export {
+  extractNodeIdFromSvgElement,
+  findEdgeIdAtPoint,
+  findNodeElements,
+  findNodeIdAtPoint,
+  getNodeAnchors,
+  type AnchorPosition
+} from './svgHelpers';
 export type {
   CanvasOp,
   DiagramAdapter,
