@@ -23,16 +23,20 @@ export function extractEdgeIdFromSvgElement(el: Element): string | null {
   return `${m[1]}->${m[2]}#${m[3]}`;
 }
 
+/**
+ * Hit-test radius (px) for the proximity fallback below — edges are visually
+ * thin (1–2 px stroke), so requiring pixel-perfect clicks is hostile UX.
+ */
+const EDGE_HIT_TOLERANCE_PX = 24;
+
 export function findEdgeIdAtPoint(
-  _svgRoot: Element,
+  svgRoot: Element,
   clientX: number,
   clientY: number
 ): string | null {
-  // Mermaid 11 renders flowchart edges as bare <path class="flowchart-link">
-  // with id "graph-N-L_A_B_idx", NOT wrapped in <g class="edgePath">. Check
-  // the path element directly; fall back to g.edgePath ancestor for other
-  // diagram types that may still wrap.
   const elementsAtPoint = document.elementsFromPoint(clientX, clientY);
+
+  // 1) Direct hit on a bare <path class="flowchart-link"> (mermaid 11).
   for (const el of elementsAtPoint) {
     if (el instanceof SVGPathElement && el.classList.contains('flowchart-link')) {
       const directId = extractEdgeIdFromSvgElement(el);
@@ -44,7 +48,56 @@ export function findEdgeIdAtPoint(
       if (id) return id;
     }
   }
-  return null;
+
+  // 2) Direct hit on an edge label <g class="edgeLabel"> — labels are
+  //    positioned at the edge midpoint with id like "L_A_B_0_lbl" or carry
+  //    the user-level edge id on a child.
+  for (const el of elementsAtPoint) {
+    const label = el.closest?.('g.edgeLabel, .edgeLabel');
+    if (label) {
+      const id = extractEdgeIdFromSvgElement(label);
+      if (id) return id;
+    }
+  }
+
+  // 3) Proximity fallback: among all flowchart-link paths in this SVG, return
+  //    the one whose nearest point is within EDGE_HIT_TOLERANCE_PX of the cursor.
+  let bestId: string | null = null;
+  let bestDist = EDGE_HIT_TOLERANCE_PX;
+  const paths = svgRoot.querySelectorAll<SVGPathElement>('path.flowchart-link');
+  for (const path of paths) {
+    const dist = distanceFromPointToPath(path, clientX, clientY);
+    if (dist < bestDist) {
+      const id = extractEdgeIdFromSvgElement(path);
+      if (id) {
+        bestId = id;
+        bestDist = dist;
+      }
+    }
+  }
+  return bestId;
+}
+
+/**
+ * Approximate distance from a viewport point to an SVG path by sampling
+ * points along the path's length. Returns Infinity if the path has no length.
+ */
+function distanceFromPointToPath(path: SVGPathElement, clientX: number, clientY: number): number {
+  const totalLength = path.getTotalLength?.() ?? 0;
+  if (totalLength === 0) return Infinity;
+  const ctm = path.getScreenCTM();
+  if (!ctm) return Infinity;
+  const SAMPLES = 32;
+  let minDist = Infinity;
+  for (let i = 0; i <= SAMPLES; i++) {
+    const p = path.getPointAtLength((totalLength * i) / SAMPLES);
+    const screen = p.matrixTransform(ctm);
+    const dx = screen.x - clientX;
+    const dy = screen.y - clientY;
+    const d = Math.hypot(dx, dy);
+    if (d < minDist) minDist = d;
+  }
+  return minDist;
 }
 
 export interface AnchorPosition {
