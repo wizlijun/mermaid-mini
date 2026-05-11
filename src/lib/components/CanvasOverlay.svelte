@@ -55,6 +55,7 @@
   let editMode = $derived($canvasEditStore.editMode);
   let drag = $derived($canvasEditStore.drag);
   let mutationObs: MutationObserver | null = null;
+  let resizeObs: ResizeObserver | null = null;
   let touchHoldTimer: number | null = null;
   let touchStartNodeId: string | null = null;
   let touchStartPoint: { x: number; y: number } | null = null;
@@ -260,10 +261,11 @@
       attributes: true,
       subtree: true
     });
-    const intervalId = window.setInterval(() => {
+    resizeObs = new ResizeObserver(() => {
       recomputeAnchors();
       recomputeSelectionRect();
-    }, 200);
+    });
+    resizeObs.observe(svgRoot);
     const onResize = () => {
       recomputeAnchors();
       recomputeSelectionRect();
@@ -279,7 +281,8 @@
     return () => {
       mutationObs?.disconnect();
       mutationObs = null;
-      clearInterval(intervalId);
+      resizeObs?.disconnect();
+      resizeObs = null;
       window.removeEventListener('resize', onResize);
       svgRoot?.removeEventListener('click', onCanvasClick);
       svgRoot?.removeEventListener('contextmenu', onCanvasContextMenu);
@@ -301,6 +304,7 @@
 
   onDestroy(() => {
     mutationObs?.disconnect();
+    resizeObs?.disconnect();
   });
 
   function onAnchorPointerDown(event: PointerEvent, nodeId: string, side: AnchorSide) {
