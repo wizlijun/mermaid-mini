@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { flowchartLikeDom } from './domAdapters/flowchartLikeDom';
 import {
   extractEdgeIdFromSvgElement,
   extractNodeIdFromSvgElement,
@@ -53,7 +54,7 @@ describe('findNodeElements', () => {
     document.body.append(root);
     const svg = root.querySelector('svg');
     if (!svg) throw new Error('svg not found');
-    const nodes = findNodeElements(svg);
+    const nodes = findNodeElements(svg, flowchartLikeDom);
     expect(nodes.length).toBe(2);
     expect(nodes.map((n) => n.id)).toEqual(['flowchart-A-0', 'flowchart-B-1']);
   });

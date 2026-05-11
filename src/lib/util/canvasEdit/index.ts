@@ -1,4 +1,5 @@
 export { getAdapterFor, listSupportedDiagramTypes } from './adapters/registry';
+export { flowchartLikeDom } from './domAdapters';
 export {
   canvasEditStore,
   createCanvasEditStore,
@@ -30,6 +31,7 @@ export {
 export type {
   CanvasOp,
   DiagramAdapter,
+  DomAdapter,
   EdgeInfo,
   EdgeTypeKey,
   EdgeTypeOption,

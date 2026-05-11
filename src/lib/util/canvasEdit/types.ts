@@ -1,5 +1,22 @@
 // src/lib/util/canvasEdit/types.ts
 
+export interface DomAdapter {
+  /** CSS selector for finding all node elements in the SVG */
+  nodeSelector: string;
+  /** CSS selector for finding all edge elements — null if this diagram has no edges */
+  edgeSelector: string | null;
+  /**
+   * Given an SVG element (typically a node group or one of its descendants
+   * after closest() walk-up), return the user-level node id or null.
+   */
+  extractNodeId(el: Element): string | null;
+  /**
+   * Given an SVG element matching edgeSelector, return the user-level edge id
+   * ('fromId->toId#index') or null. Should return null if edgeSelector is null.
+   */
+  extractEdgeId(el: Element): string | null;
+}
+
 export interface SourceRange {
   startLine: number; // 1-indexed
   endLine: number; // 1-indexed, inclusive
@@ -81,4 +98,7 @@ export interface DiagramAdapter {
   // v2/v3 hooks (optional)
   canConnectArbitrary?(): boolean;
   getAddChildOp?(parentId: string): CanvasOp;
+
+  /** Optional DOM hit-testing contract. Defaults to flowchart-like DOM when omitted. */
+  dom?: DomAdapter;
 }

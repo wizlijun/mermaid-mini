@@ -1,26 +1,24 @@
+import type { DomAdapter } from './types';
+import { flowchartLikeDom } from './domAdapters/flowchartLikeDom';
+
 /**
- * Mermaid 11.x flowchart-v2 emits node group elements with ids like
- *   "{viewId}-flowchart-{nodeId}-{index}"
- * where {viewId} is e.g. "graph-1" (from uniqueID('graph-')) and may be absent
- * in some configurations. Extract the user-level {nodeId}.
+ * @deprecated Use `dom.extractNodeId(el)` from a DomAdapter instead.
+ * Kept as a thin wrapper around flowchartLikeDom for backwards compatibility.
  */
 export function extractNodeIdFromSvgElement(el: Element): string | null {
-  const id = el.id;
-  if (!id) return null;
-  const m = id.match(/flowchart-(.+)-\d+$/);
-  return m ? m[1] : null;
+  return flowchartLikeDom.extractNodeId(el);
 }
 
-export function findNodeElements(svgRoot: SVGSVGElement | Element): SVGGElement[] {
-  return [...svgRoot.querySelectorAll<SVGGElement>('g.node')];
-}
-
+/**
+ * @deprecated Use `dom.extractEdgeId(el)` from a DomAdapter instead.
+ * Kept as a thin wrapper around flowchartLikeDom for backwards compatibility.
+ */
 export function extractEdgeIdFromSvgElement(el: Element): string | null {
-  const id = el.id;
-  if (!id) return null;
-  const m = id.match(/L_(.+?)_(.+?)_(\d+)$/);
-  if (!m) return null;
-  return `${m[1]}->${m[2]}#${m[3]}`;
+  return flowchartLikeDom.extractEdgeId(el);
+}
+
+export function findNodeElements(svgRoot: SVGSVGElement | Element, dom: DomAdapter): SVGGElement[] {
+  return [...svgRoot.querySelectorAll<SVGGElement>(dom.nodeSelector)];
 }
 
 /**
@@ -35,43 +33,35 @@ const EDGE_HIT_TOLERANCE_PX = 12;
 export function findEdgeIdAtPoint(
   svgRoot: Element,
   clientX: number,
-  clientY: number
+  clientY: number,
+  dom: DomAdapter
 ): string | null {
+  if (!dom.edgeSelector) return null;
+
   const elementsAtPoint = document.elementsFromPoint(clientX, clientY);
 
-  // 1) Direct hit on a bare <path class="flowchart-link"> (mermaid 11).
+  // 1) Direct hit on edge element or walk up to edge ancestor
   for (const el of elementsAtPoint) {
-    if (el instanceof SVGPathElement && el.classList.contains('flowchart-link')) {
-      const directId = extractEdgeIdFromSvgElement(el);
-      if (directId) return directId;
+    if (el.matches?.(dom.edgeSelector)) {
+      const id = dom.extractEdgeId(el);
+      if (id) return id;
     }
-    const edgeGroup = el.closest?.('g.edgePath');
-    if (edgeGroup) {
-      const id = extractEdgeIdFromSvgElement(edgeGroup);
+    const edgeAncestor = el.closest?.(dom.edgeSelector);
+    if (edgeAncestor) {
+      const id = dom.extractEdgeId(edgeAncestor);
       if (id) return id;
     }
   }
 
-  // 2) Direct hit on an edge label <g class="edgeLabel"> — labels are
-  //    positioned at the edge midpoint with id like "L_A_B_0_lbl" or carry
-  //    the user-level edge id on a child.
-  for (const el of elementsAtPoint) {
-    const label = el.closest?.('g.edgeLabel, .edgeLabel');
-    if (label) {
-      const id = extractEdgeIdFromSvgElement(label);
-      if (id) return id;
-    }
-  }
-
-  // 3) Proximity fallback: among all flowchart-link paths in this SVG, return
-  //    the one whose nearest point is within EDGE_HIT_TOLERANCE_PX of the cursor.
+  // 2) Proximity fallback (only for path edges — skip for other shapes)
+  const paths = svgRoot.querySelectorAll<SVGPathElement>(dom.edgeSelector);
   let bestId: string | null = null;
   let bestDist = EDGE_HIT_TOLERANCE_PX;
-  const paths = svgRoot.querySelectorAll<SVGPathElement>('path.flowchart-link');
   for (const path of paths) {
+    if (!(path instanceof SVGPathElement)) continue;
     const dist = distanceFromPointToPath(path, clientX, clientY);
     if (dist < bestDist) {
-      const id = extractEdgeIdFromSvgElement(path);
+      const id = dom.extractEdgeId(path);
       if (id) {
         bestId = id;
         bestDist = dist;
@@ -122,7 +112,8 @@ export function getNodeAnchors(nodeEl: SVGGElement): AnchorPosition[] {
 export function findNodeIdAtPoint(
   _svgRoot: Element,
   clientX: number,
-  clientY: number
+  clientY: number,
+  dom: DomAdapter
 ): string | null {
   // Mermaid nodes contain a <foreignObject> with HTML (<div><span><p>) for the
   // label. elementsFromPoint returns those leaf nodes, not the wrapping
@@ -130,8 +121,8 @@ export function findNodeIdAtPoint(
   // every returned element and take the first that has a g.node ancestor.
   const elementsAtPoint = document.elementsFromPoint(clientX, clientY);
   for (const el of elementsAtPoint) {
-    const nodeGroup = el.closest?.('g.node');
-    if (nodeGroup) return extractNodeIdFromSvgElement(nodeGroup);
+    const nodeGroup = el.closest?.(dom.nodeSelector);
+    if (nodeGroup) return dom.extractNodeId(nodeGroup);
   }
   return null;
 }

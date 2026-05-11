@@ -11,11 +11,10 @@
   import {
     applyPatches,
     canvasEditStore,
-    extractEdgeIdFromSvgElement,
-    extractNodeIdFromSvgElement,
     findEdgeIdAtPoint,
     findNodeElements,
     findNodeIdAtPoint,
+    flowchartLikeDom,
     getEdgeBoundingRect,
     getEdgeMidpoint,
     getNodeAnchors,
@@ -40,6 +39,8 @@
     source: string;
     svgRoot: SVGSVGElement | null;
   } = $props();
+
+  let dom = $derived(adapter?.dom ?? flowchartLikeDom);
 
   interface ContextMenuItem {
     danger?: boolean;
@@ -76,8 +77,8 @@
     const seenIds = new SvelteSet<string>();
     // Update or add entries whose positions changed; leave unchanged entries
     // alone so Svelte's keyed each block does not tear down/re-create them.
-    for (const nodeEl of findNodeElements(svgRoot)) {
-      const id = extractNodeIdFromSvgElement(nodeEl);
+    for (const nodeEl of findNodeElements(svgRoot, dom)) {
+      const id = dom.extractNodeId(nodeEl);
       if (!id) continue;
       seenIds.add(id);
       const anchors = getNodeAnchors(nodeEl);
@@ -112,22 +113,16 @@
 
     for (const item of sel) {
       if (item.kind === 'node') {
-        for (const nodeEl of findNodeElements(svgRoot)) {
-          if (extractNodeIdFromSvgElement(nodeEl) === item.id) {
+        for (const nodeEl of findNodeElements(svgRoot, dom)) {
+          if (dom.extractNodeId(nodeEl) === item.id) {
             rects.push(getNodeBoundingRect(nodeEl));
             break;
           }
         }
       } else {
-        // Mermaid 11 flowcharts emit edges as bare <path class="flowchart-link">,
-        // not wrapped in <g class="edgePath">. Check both so other diagram
-        // types (which may still wrap) keep working.
-        const candidates = [
-          ...svgRoot.querySelectorAll<SVGGElement>('g.edgePath'),
-          ...svgRoot.querySelectorAll<SVGPathElement>('path.flowchart-link')
-        ];
+        const candidates = dom.edgeSelector ? svgRoot.querySelectorAll(dom.edgeSelector) : [];
         for (const edgeEl of candidates) {
-          if (extractEdgeIdFromSvgElement(edgeEl) === item.id) {
+          if (dom.extractEdgeId(edgeEl) === item.id) {
             rects.push(getEdgeBoundingRect(edgeEl as SVGGElement));
             // Only expose midpoint for single-edge selection so floating menu positions correctly.
             if (sel.length === 1) {
@@ -154,13 +149,13 @@
   function onCanvasDblClick(event: MouseEvent | Event) {
     const me = event as MouseEvent;
     if (!editMode || !svgRoot) return;
-    const target = findNodeIdAtPoint(svgRoot, me.clientX, me.clientY);
+    const target = findNodeIdAtPoint(svgRoot, me.clientX, me.clientY, dom);
     if (target) {
       canvasEditStore.selectNode(target);
       handleEditLabel();
       return;
     }
-    const edgeId = findEdgeIdAtPoint(svgRoot, me.clientX, me.clientY);
+    const edgeId = findEdgeIdAtPoint(svgRoot, me.clientX, me.clientY, dom);
     if (edgeId) {
       canvasEditStore.selectEdge(edgeId);
       handleEditEdgeLabel();
@@ -171,7 +166,7 @@
     const me = event as MouseEvent;
     if (!editMode || !svgRoot) return;
     me.preventDefault();
-    const nodeId = findNodeIdAtPoint(svgRoot, me.clientX, me.clientY);
+    const nodeId = findNodeIdAtPoint(svgRoot, me.clientX, me.clientY, dom);
     if (nodeId) {
       canvasEditStore.selectNode(nodeId);
       contextMenu = {
@@ -185,7 +180,7 @@
       };
       return;
     }
-    const edgeId = findEdgeIdAtPoint(svgRoot, me.clientX, me.clientY);
+    const edgeId = findEdgeIdAtPoint(svgRoot, me.clientX, me.clientY, dom);
     if (edgeId) {
       canvasEditStore.selectEdge(edgeId);
       contextMenu = {
@@ -206,7 +201,7 @@
     if ((mouseEvent.target as HTMLElement | null)?.closest?.('button[aria-label^="Drag from"]')) {
       return;
     }
-    const target = findNodeIdAtPoint(svgRoot, mouseEvent.clientX, mouseEvent.clientY);
+    const target = findNodeIdAtPoint(svgRoot, mouseEvent.clientX, mouseEvent.clientY, dom);
     if (target) {
       if (mouseEvent.shiftKey) {
         canvasEditStore.toggleInSelection({ id: target, kind: 'node' });
@@ -215,7 +210,7 @@
       }
       return;
     }
-    const edgeId = findEdgeIdAtPoint(svgRoot, mouseEvent.clientX, mouseEvent.clientY);
+    const edgeId = findEdgeIdAtPoint(svgRoot, mouseEvent.clientX, mouseEvent.clientY, dom);
     if (edgeId) {
       if (mouseEvent.shiftKey) {
         canvasEditStore.toggleInSelection({ id: edgeId, kind: 'edge' });
@@ -232,7 +227,7 @@
     const te = event as TouchEvent;
     if (te.touches.length !== 1) return;
     const t = te.touches[0];
-    const nodeId = findNodeIdAtPoint(svgRoot, t.clientX, t.clientY);
+    const nodeId = findNodeIdAtPoint(svgRoot, t.clientX, t.clientY, dom);
     if (!nodeId) return;
     touchStartPoint = { x: t.clientX, y: t.clientY };
     touchStartNodeId = nodeId;
@@ -357,14 +352,14 @@
   function onWindowPointerMove(event: PointerEvent) {
     if (!drag) return;
     canvasEditStore.updateDragCursor(event.clientX, event.clientY);
-    const target = svgRoot ? findNodeIdAtPoint(svgRoot, event.clientX, event.clientY) : null;
+    const target = svgRoot ? findNodeIdAtPoint(svgRoot, event.clientX, event.clientY, dom) : null;
     canvasEditStore.setDragHoveredNode(target);
   }
 
   function onWindowPointerUp(event: PointerEvent) {
     if (!drag) return;
     const dropTargetNodeId = svgRoot
-      ? findNodeIdAtPoint(svgRoot, event.clientX, event.clientY)
+      ? findNodeIdAtPoint(svgRoot, event.clientX, event.clientY, dom)
       : null;
     if (adapter) {
       handleDragRelease({
