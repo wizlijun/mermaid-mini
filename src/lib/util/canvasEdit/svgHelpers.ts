@@ -50,12 +50,14 @@ export function findNodeIdAtPoint(
   clientX: number,
   clientY: number
 ): string | null {
+  // Mermaid nodes contain a <foreignObject> with HTML (<div><span><p>) for the
+  // label. elementsFromPoint returns those leaf nodes, not the wrapping
+  // <g class="node">. So instead of filtering by element type, walk up from
+  // every returned element and take the first that has a g.node ancestor.
   const elementsAtPoint = document.elementsFromPoint(clientX, clientY);
   for (const el of elementsAtPoint) {
-    if (el instanceof SVGGElement) {
-      const nodeGroup = el.closest<SVGGElement>('g.node');
-      if (nodeGroup) return extractNodeIdFromSvgElement(nodeGroup);
-    }
+    const nodeGroup = el.closest?.('g.node');
+    if (nodeGroup) return extractNodeIdFromSvgElement(nodeGroup);
   }
   return null;
 }
