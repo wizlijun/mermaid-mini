@@ -23,6 +23,19 @@ const SHAPE_DELIMITERS: { open: string; close: string; shape: string }[] = [
 
 const ID_PATTERN = /[A-Za-z_][\w-]*/;
 
+const FLOWCHART_KEYWORDS = new Set([
+  'class',
+  'classDef',
+  'click',
+  'direction',
+  'end',
+  'flowchart',
+  'graph',
+  'linkStyle',
+  'style',
+  'subgraph'
+]);
+
 function isCommentLine(line: string): boolean {
   return /^\s*%%/.test(line);
 }
@@ -51,6 +64,9 @@ function parseNodeRefsInLine(line: string): ParsedNodeRef[] {
     }
     const id = idMatch[0];
     const idEnd = i + id.length;
+    if (FLOWCHART_KEYWORDS.has(id)) {
+      break; // skip the rest of this line — it's a directive, not a node declaration
+    }
     const afterId = line.slice(idEnd);
 
     let label: string | null = null;

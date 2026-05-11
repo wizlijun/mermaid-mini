@@ -265,6 +265,40 @@ describe('flowchartAdapter.buildPatch — mutate', () => {
   });
 });
 
+describe('flowchartAdapter.extractIndex — keyword filter', () => {
+  it('does not register subgraph/end/cluster name as nodes', () => {
+    const src = [
+      'flowchart TD',
+      '    subgraph cluster1',
+      '      A[Node A]',
+      '    end',
+      '    A --> B[Other]'
+    ].join('\n');
+    const idx = flowchartAdapter.extractIndex(src);
+    expect(idx.nodes.has('subgraph')).toBe(false);
+    expect(idx.nodes.has('end')).toBe(false);
+    expect(idx.nodes.has('cluster1')).toBe(false);
+    expect(idx.nodes.has('A')).toBe(true);
+    expect(idx.nodes.has('B')).toBe(true);
+  });
+
+  it('does not register style/classDef/click keywords as nodes', () => {
+    const src = [
+      'flowchart TD',
+      '    A[Node A]',
+      '    style A fill:#f00',
+      '    classDef important fill:#0f0',
+      '    click A "https://example.com"'
+    ].join('\n');
+    const idx = flowchartAdapter.extractIndex(src);
+    expect(idx.nodes.has('style')).toBe(false);
+    expect(idx.nodes.has('classDef')).toBe(false);
+    expect(idx.nodes.has('important')).toBe(false);
+    expect(idx.nodes.has('click')).toBe(false);
+    expect(idx.nodes.has('A')).toBe(true);
+  });
+});
+
 describe('flowchartAdapter metadata', () => {
   it('returns all 9 node shapes', () => {
     const shapes = flowchartAdapter.getNodeShapes();
